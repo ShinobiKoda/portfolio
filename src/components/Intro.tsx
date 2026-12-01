@@ -1,24 +1,79 @@
-import Loader from "./Loader";
-import { motion, introContainer, introItem } from "./animations/motion";
+import { useCallback, useEffect, useRef } from "react";
+import { motion, introContainer } from "./animations/motion";
+import { GlassIconReveal } from "@/components/ui/liquid-glass-logo-reveal";
 
-export default function Intro() {
+interface IntroProps {
+  onFinish?: () => void;
+}
+
+export default function Intro({ onFinish }: IntroProps) {
+  const finishedRef = useRef(false);
+  const holdTimerRef = useRef<number | null>(null);
+
+  const finish = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onFinish?.();
+  }, [onFinish]);
+
+  const handleRevealComplete = useCallback(() => {
+    holdTimerRef.current = window.setTimeout(finish, 350);
+  }, [finish]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        finish();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+      }
+    };
+  }, [finish]);
+
   return (
     <motion.div
-      className="w-full h-screen flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 bg-(--background-color) px-4"
+      className="fixed inset-0 z-50 h-svh w-full overflow-hidden bg-slate-950"
       variants={introContainer}
       initial="initial"
       animate="animate"
       exit="exit"
     >
-      <motion.h1
-        className="text-3xl sm:text-4xl md:text-5xl font-semibold text-(--text-primary) tracking-wide text-center sm:text-left"
-        variants={introItem}
+      <GlassIconReveal
+        logo="/images/logo.webp"
+        label="Praise logo"
+        look="dark"
+        background="#020617"
+        plateColor="#0f172a"
+        logoColor="#ffffff"
+        iconPlate
+        tileSize={280}
+        logoScale={0.76}
+        finalScale={0.92}
+        loop={false}
+        speed={1.15}
+        replayOnClick={false}
+        onComplete={handleRevealComplete}
+        tuning={{
+          dispersion: 1.25,
+          colorBleed: 0.65,
+          startZoom: 2.1,
+          sheen: 1.1,
+        }}
+        className="h-full w-full"
+      />
+
+      <button
+        type="button"
+        onClick={finish}
+        className="absolute bottom-8 right-8 text-xs tracking-widest uppercase text-(--text-gray)/60 hover:text-white transition-colors duration-200 cursor-pointer"
       >
-        Hello,
-      </motion.h1>
-      <motion.div variants={introItem}>
-        <Loader />
-      </motion.div>
+        Skip
+      </button>
     </motion.div>
   );
 }

@@ -73,7 +73,7 @@ function normalizeConfig(raw: unknown): ISourceOptions {
 
   const normalized: ISourceOptions = {
     ...(base as ISourceOptions),
-    fullScreen: { enable: true, zIndex: -1 },
+    fullScreen: { enable: false },
   };
 
   return normalized;

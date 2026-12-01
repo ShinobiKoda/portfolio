@@ -2,8 +2,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", sans-serif;
+}
+
 :root {
-  --background-color: #282c33;
+  --background-color: #020617;
   --text-primary: #c778dd;
   --text-gray: #abb2bf;
 }
@@ -13,8 +17,13 @@ body,
 #root {
   height: 100%;
   width: 100%;
-  font-family: "Fira Code", sans-serif;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", sans-serif;
   background-color: var(--background-color);
+}
+
+::selection {
+  background-color: rgba(34, 211, 238, 0.24);
+  color: #f8fafc;
 }
 
 /* Prevent background scroll when overlays/menus are open */
@@ -23,116 +32,167 @@ body,
   overscroll-behavior: contain;
 }
 
-/* Yin-Yang Loader Styles */
-.ball-cont {
-  height: 180px;
-  width: 180px;
-  border-radius: 50%;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  overflow: hidden;
-  position: relative;
-  animation: spinThat 2s linear infinite;
-}
-
-.ball-child {
-  height: 18px;
-  width: 18px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-
-.parent {
-  height: 45px;
-  width: 45px;
-  position: relative;
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  animation: scaleUp 2s ease-in-out infinite;
-}
-
-.ying-parent {
-  background: black;
-  transform: scale(3);
-  animation: scaleDown 2s ease-in-out infinite;
-  transform-origin: top;
-}
-
-.ying-ball-wing {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  height: 180px;
-  width: 90px;
-  background: white;
-}
-
-.yang-parent {
-  background: white;
-  transform-origin: bottom;
-}
-
-.yang-ball-wing {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 180px;
-  width: 90px;
-  background: black;
-}
-
-.ying {
-  background: white;
-}
-
-.yang {
-  background: black;
-}
-
-@keyframes scaleUp {
-  50% {
-    transform: scale(3);
+/* Pure CSS compositor animations for Lamp & Home Hero */
+@keyframes lamp-beam {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
   }
 }
 
-@keyframes scaleDown {
-  50% {
+@keyframes lamp-spill {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
     transform: scale(1);
   }
 }
 
-@keyframes spinThat {
-  100% {
-    transform: rotate(360deg);
+@keyframes lamp-core {
+  from {
+    opacity: 0.15;
+    transform: scaleX(0.45);
+  }
+  to {
+    opacity: 0.75;
+    transform: scaleX(1);
   }
 }
 
-/* Mobile adjustments for loader */
-@media (max-width: 480px) {
-  .ball-cont {
-    height: 140px;
-    width: 140px;
+@keyframes lamp-bar {
+  from {
+    opacity: 0.35;
+    transform: scaleX(0.4);
   }
-  .ball-child {
-    height: 14px;
-    width: 14px;
+  to {
+    opacity: 1;
+    transform: scaleX(1);
   }
-  .parent {
-    height: 35px;
-    width: 35px;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 105%, 0);
   }
-  .ying-ball-wing,
-  .yang-ball-wing {
-    height: 140px;
-    width: 70px;
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-lamp-beam {
+  animation: lamp-beam 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.animate-lamp-spill {
+  animation: lamp-spill 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.animate-lamp-core {
+  animation: lamp-core 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.animate-lamp-bar {
+  animation: lamp-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.animate-hero-rise {
+  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.animate-hero-role {
+  animation: hero-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.animate-hero-line {
+  animation: hero-line 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
+}
+
+.animate-hero-copy {
+  animation: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+.animate-hero-cta {
+  animation: hero-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
+}
+
+/* Liquid fill / unfill animation inside the logo loader */
+@keyframes logo-water-level {
+  0% {
+    transform: translate3d(0, 102%, 0);
+  }
+  45%,
+  55% {
+    transform: translate3d(0, -16%, 0);
+  }
+  95%,
+  100% {
+    transform: translate3d(0, 102%, 0);
+  }
+}
+
+@keyframes logo-wave-slide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-logo-water {
+  animation: logo-water-level 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.animate-logo-wave-front {
+  animation: logo-wave-slide 1.3s linear infinite;
+}
+
+.animate-logo-wave-back {
+  animation: logo-wave-slide 1.85s linear infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lamp-beam,
+  .animate-lamp-spill,
+  .animate-lamp-core,
+  .animate-lamp-bar,
+  .animate-hero-rise,
+  .animate-hero-role,
+  .animate-hero-line,
+  .animate-hero-copy,
+  .animate-hero-cta,
+  .animate-logo-water,
+  .animate-logo-wave-front,
+  .animate-logo-wave-back {
+    animation: none !important;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import SocialBar from "./components/Layout/SocialBar";
 import { Analytics } from "@vercel/analytics/react";
@@ -12,8 +12,9 @@ import {
   pageTransitionVariants,
 } from "./components/animations/motion";
 
-// Lazy load pages
-const Home = lazy(() => import("./pages/Home"));
+import Home from "./pages/Home";
+
+// Lazy load secondary pages
 const Contact = lazy(() => import("./pages/Contact"));
 const ProjectsPage = lazy(() => import("./pages/Projects"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -40,36 +41,45 @@ export default function App() {
     }
   });
 
+  const handleIntroFinish = useCallback(() => {
+    setShowIntro(false);
+    try {
+      sessionStorage.setItem("introShown", "true");
+    } catch {}
+  }, []);
+
   useEffect(() => {
     if (!showIntro) return;
-    const timer = setTimeout(() => {
-      setShowIntro(false);
-      try {
-        sessionStorage.setItem("introShown", "true");
-      } catch {}
-    }, 2200);
+    // Safety fallback in case WebGL or image loading stalls
+    const timer = setTimeout(handleIntroFinish, 6000);
     return () => clearTimeout(timer);
-  }, [showIntro]);
+  }, [showIntro, handleIntroFinish]);
 
   return (
     <>
       <Analytics />
 
-      {showIntro ? (
-        <Intro />
-      ) : (
-        <div className="w-full min-h-screen bg-(--background-color) relative">
-          {isHolidaySeason() && (
-            <Suspense fallback={null}>
-              <ParticlesAnimation className="absolute inset-0 w-full h-full z-20" />
-            </Suspense>
-          )}
-          <div className="relative z-30">
-            <Toast />
-            <Navbar />
-            <SocialBar />
-            <Suspense fallback={<LoadingSpinner />}>
-              <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
+        {showIntro ? (
+          <Intro key="intro" onFinish={handleIntroFinish} />
+        ) : (
+          <motion.div
+            key="app"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.35, ease: [0.25, 0, 0.35, 1] }}
+            className="w-full min-h-screen bg-(--background-color) relative"
+          >
+            <div className="relative z-30">
+              {(location.pathname === "/" || isHolidaySeason()) && (
+                <Suspense fallback={null}>
+                  <ParticlesAnimation className="pointer-events-none fixed inset-0 z-[35] h-full w-full" />
+                </Suspense>
+              )}
+              <Toast />
+              <Navbar />
+              <SocialBar />
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={location.pathname}
                   variants={pageTransitionVariants}
@@ -77,19 +87,23 @@ export default function App() {
                   animate="animate"
                   exit="exit"
                 >
-                  <Routes location={location}>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/contact" element={<Contact />} />
-                    <Route path="/projects" element={<ProjectsPage />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
+                  <Suspense fallback={<LoadingSpinner />}>
+                    <Routes location={location}>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/contact" element={<Contact />} />
+                      <Route path="/projects" element={<ProjectsPage />} />
+                      {import.meta.env.DEV && (
+                        <Route path="/loader-preview" element={<LoadingSpinner />} />
+                      )}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
                 </motion.div>
               </AnimatePresence>
-            </Suspense>
-            
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
