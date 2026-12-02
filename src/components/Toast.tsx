@@ -68,7 +68,7 @@ export default function Toast() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed top-3 left-0 right-0 z-50 flex justify-center px-3"
+          className="fixed bottom-5 left-0 right-0 z-50 flex justify-center px-3"
           initial="initial"
           animate="animate"
           exit="exit"
@@ -77,19 +77,19 @@ export default function Toast() {
           aria-live="polite"
         >
           <motion.div
-            className="w-full max-w-3xl rounded-lg border border-white/10 bg-white/5 backdrop-blur px-4 py-3 shadow-lg flex items-center gap-3"
+            className="flex items-center gap-3 rounded-full border border-line-strong bg-ink-2/85 py-2 pl-4 pr-2 shadow-2xl shadow-black/40 backdrop-blur-xl"
             whileHover={{ scale: 1.01, y: -1 }}
             transition={hoverTransition}
           >
             <span
-              className="inline-block h-2.5 w-2.5 rounded-full bg-(--text-primary)"
+              className="inline-block h-2 w-2 rounded-full bg-holly"
               aria-hidden
             />
-            <p className="flex-1 text-sm sm:text-base text-white">{message}</p>
+            <p className="text-sm text-fg">{message}</p>
             <motion.button
               onClick={() => onClose(true)}
               whileTap={{ ...tapPress, transition: tapTransition }}
-              className="text-(--text-gray) hover:text-white transition-colors"
+              className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-fg cursor-pointer"
               aria-label="Dismiss message"
             >
               <IoClose size={18} />

@@ -1,10 +1,15 @@
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FiArrowRight } from "react-icons/fi";
 import { contactSchema, type ContactFormData } from "../schema/contactSchema";
 import sendContact from "../services/contact";
-import { ClipLoader } from "react-spinners";
-import { useState, useEffect } from "react";
-import { motion, sectionReveal, fadeUp } from "./animations/motion";
+import { cn } from "@/lib/utils";
+
+const field =
+  "peer w-full rounded-lg border border-line bg-ink-2 px-4 pb-2.5 pt-6 text-[15px] text-fg placeholder-transparent outline-none transition-[border-color,background-color] duration-200 focus:border-accent/60 focus:bg-ink-3 aria-[invalid=true]:border-holly/60";
+const floatLabel =
+  "pointer-events-none absolute left-4 top-2 font-mono text-[11px] lowercase text-faint transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[15px] peer-placeholder-shown:font-sans peer-focus:top-2 peer-focus:text-[11px] peer-focus:font-mono peer-focus:text-accent";
 
 const ContactForm = () => {
   const {
@@ -17,14 +22,12 @@ const ContactForm = () => {
     mode: "onBlur",
   });
 
-  const [loading, setLoading] = useState<boolean>(false);
-  const [status, setStatus] = useState<null | { ok: boolean; message: string }>(
-    null,
-  );
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<null | { ok: boolean; message: string }>(null);
 
   useEffect(() => {
     if (!status) return;
-    const timer = setTimeout(() => setStatus(null), 4000);
+    const timer = setTimeout(() => setStatus(null), 5000);
     return () => clearTimeout(timer);
   }, [status]);
 
@@ -34,7 +37,7 @@ const ContactForm = () => {
     const res = await sendContact(data);
     setLoading(false);
     if (res.ok) {
-      setStatus({ ok: true, message: res.message ?? "Message sent" });
+      setStatus({ ok: true, message: res.message ?? "Message sent — I'll reply soon." });
       reset();
     } else {
       setStatus({
@@ -44,105 +47,84 @@ const ContactForm = () => {
     }
   };
 
-  return (
-    <motion.form
-      onSubmit={handleSubmit(onSubmit)}
-      noValidate
-      className="w-full space-y-4"
-      variants={sectionReveal}
-      initial="initial"
-      whileInView="animate"
-      viewport={{ once: true, amount: 0.2 }}
-    >
-      <motion.div
-        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-        variants={fadeUp}
-      >
-        <div className="flex flex-col gap-1">
-          <input
-            type="text"
-            id="name"
-            placeholder="Name"
-            aria-invalid={!!errors.name}
-            className="p-2 font-normal text-base text-(--text-gray) border border-(--text-gray) outline-none"
-            {...register("name")}
+  const Field = ({
+    id,
+    label,
+    type = "text",
+    area,
+  }: {
+    id: keyof ContactFormData;
+    label: string;
+    type?: string;
+    area?: boolean;
+  }) => (
+    <div className="space-y-1.5">
+      <div className="relative">
+        {area ? (
+          <textarea
+            id={id}
+            rows={5}
+            placeholder={label}
+            aria-invalid={!!errors[id]}
+            className={cn(field, "resize-none")}
+            {...register(id)}
           />
-          {errors.name?.message && (
-            <span className="text-red-500 text-sm">{errors.name.message}</span>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <input
-            type="email"
-            id="email"
-            placeholder="Email"
-            aria-invalid={!!errors.email}
-            className="p-2 font-normal text-base text-(--text-gray) border border-(--text-gray) outline-none"
-            {...register("email")}
-          />
-          {errors.email?.message && (
-            <span className="text-red-500 text-sm">{errors.email.message}</span>
-          )}
-        </div>
-      </motion.div>
-
-      <motion.div className="flex flex-col gap-1" variants={fadeUp}>
-        <input
-          type="text"
-          id="title"
-          placeholder="Title"
-          aria-invalid={!!errors.title}
-          className="p-2 font-normal text-base text-(--text-gray) border border-(--text-gray) outline-none"
-          {...register("title")}
-        />
-        {errors.title?.message && (
-          <span className="text-red-500 text-sm">{errors.title.message}</span>
-        )}
-      </motion.div>
-
-      <motion.div className="flex flex-col gap-1" variants={fadeUp}>
-        <textarea
-          id="message"
-          placeholder="Message"
-          aria-invalid={!!errors.message}
-          className="p-2 font-normal text-base text-(--text-gray) border border-(--text-gray) outline-none"
-          cols={5}
-          rows={5}
-          {...register("message")}
-        />
-        {errors.message?.message && (
-          <span className="text-red-500 text-sm">{errors.message.message}</span>
-        )}
-      </motion.div>
-
-      <motion.button
-        type="submit"
-        disabled={loading}
-        className="px-4 py-2 border border-(--text-primary) text-white font-normal text-base disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-        variants={fadeUp}
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.96 }}
-      >
-        {loading ? (
-          <p className="flex items-center gap-1">
-            <ClipLoader color="white" size={16} />
-            <span>Sending</span>
-          </p>
         ) : (
-          "Send"
+          <input
+            id={id}
+            type={type}
+            placeholder={label}
+            aria-invalid={!!errors[id]}
+            className={field}
+            {...register(id)}
+          />
         )}
-      </motion.button>
-      {status && (
-        <p
-          className={`text-sm ${
-            status.ok ? "text-(--text-primary)" : "text-red-500"
-          }`}
-          aria-live="polite"
-        >
-          {status.message}
-        </p>
+        <label htmlFor={id} className={floatLabel}>
+          {label}
+        </label>
+      </div>
+      {errors[id]?.message && (
+        <p className="pl-1 text-xs text-holly">{errors[id]?.message}</p>
       )}
-    </motion.form>
+    </div>
+  );
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Field({ id: "name", label: "Name" })}
+        {Field({ id: "email", label: "Email", type: "email" })}
+      </div>
+      {Field({ id: "title", label: "Subject" })}
+      {Field({ id: "message", label: "Message", area: true })}
+
+      <div className="flex flex-wrap items-center gap-4 pt-2">
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-medium text-ink transition-[background-color,transform] duration-200 hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        >
+          {loading ? (
+            <>
+              <span className="size-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink" />
+              Sending
+            </>
+          ) : (
+            <>
+              Send message <FiArrowRight size={15} />
+            </>
+          )}
+        </button>
+        {status && (
+          <p
+            className={cn("text-sm", status.ok ? "text-frost" : "text-holly")}
+            aria-live="polite"
+          >
+            {status.message}
+          </p>
+        )}
+      </div>
+    </form>
   );
 };
 

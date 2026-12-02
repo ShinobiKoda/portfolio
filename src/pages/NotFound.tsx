@@ -1,113 +1,20 @@
-import Footer from "../components/Layout/Footer";
-import { NavLink } from "react-router-dom";
-import {
-  motion,
-  staggerContainer,
-  fadeUp,
-  lineGrow,
-  hoverScale,
-  tapPress,
-  tapTransition,
-} from "../components/animations/motion";
+import { Link } from "react-router-dom";
+import { Column, PageHeader } from "@/components/ui/primitives";
 
 export default function NotFound() {
-  const digits = ["4", "0", "4"];
-
   return (
-    <div className="w-full min-h-screen bg-(--background-color)">
-      <motion.section
-        className="w-full max-w-5xl mx-auto px-4 lg:px-8 mt-16 lg:mt-28"
-        variants={staggerContainer}
-        initial="initial"
-        animate="animate"
+    <Column className="flex h-[calc(100svh-4rem)] flex-col justify-center pb-24">
+      <PageHeader label="404" title="Lost in the snow.">
+        This page doesn't exist or has been moved.
+      </PageHeader>
+      <Link
+        to="/"
+        className="animate-rise group mt-8 inline-flex w-fit items-center gap-1 font-mono text-[13px] text-fg"
+        style={{ animationDelay: "0.18s" }}
       >
-        <motion.div
-          className="flex flex-col items-center text-center gap-5"
-          variants={fadeUp}
-        >
-          <div className="flex items-end justify-center gap-2 select-none">
-            {digits.map((d, i) => (
-              <motion.span
-                key={i}
-                variants={fadeUp}
-                className={
-                  "font-bold leading-none " +
-                  (i === 1
-                    ? "text-(--text-primary) text-7xl sm:text-8xl md:text-9xl"
-                    : "text-white text-7xl sm:text-8xl md:text-9xl")
-                }
-              >
-                {d}
-              </motion.span>
-            ))}
-          </div>
-          <motion.h1
-            className="text-white text-2xl sm:text-3xl md:text-4xl font-semibold"
-            variants={fadeUp}
-          >
-            Page not found
-          </motion.h1>
-
-          <motion.p
-            className="text-(--text-gray) text-base max-w-xl"
-            variants={fadeUp}
-          >
-            The page you're looking for doesn't exist or has been moved.
-          </motion.p>
-
-          <motion.div
-            className="h-px bg-(--text-primary) w-24 sm:w-32"
-            variants={lineGrow}
-          />
-
-          <motion.div
-            className="flex flex-col sm:flex-row gap-6 items-center justify-center mt-1"
-            variants={fadeUp}
-          >
-            <motion.div
-              whileHover={hoverScale}
-              whileTap={{ ...tapPress, transition: tapTransition }}
-            >
-              <NavLink
-                to="/"
-                className="px-4 py-2 border border-(--text-primary) font-medium text-base text-white"
-              >
-                Go home
-              </NavLink>
-            </motion.div>
-            <motion.div
-              whileHover={hoverScale}
-              whileTap={{ ...tapPress, transition: tapTransition }}
-            >
-              <NavLink
-                to="/projects"
-                className="px-4 py-2 border border-(--text-primary) font-medium text-base text-white"
-              >
-                View projects
-              </NavLink>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            className="mt-8 w-full max-w-xl border border-white/10 bg-white/5 backdrop-blur px-4 py-3 text-left"
-            variants={fadeUp}
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-full bg-(--text-primary)"
-                aria-hidden
-              />
-              <p className="text-sm sm:text-base text-white">
-                Return to a known route or use the navigation.
-              </p>
-            </div>
-          </motion.div>
-        </motion.div>
-      </motion.section>
-
-      <div className="mt-24">
-        <Footer />
-      </div>
-    </div>
+        back home
+        <span className="text-accent transition-transform group-hover:translate-x-0.5">→</span>
+      </Link>
+    </Column>
   );
 }

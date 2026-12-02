@@ -1,114 +1,367 @@
-import { useEffect, useState } from "react";
-import { FiArrowUpRight, FiGithub } from "react-icons/fi";
-import { ArcGallery, type ArcItem } from "@/components/ui/arc-gallery";
+import { useCallback, useEffect, useState } from "react";
+import { FiArrowLeft, FiArrowRight, FiArrowUpRight, FiGithub } from "react-icons/fi";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  type PanInfo,
+} from "motion/react";
+import { Column, MetaBar, Mono } from "@/components/ui/primitives";
+import { useSnowSurface } from "@/components/snow/snowStore";
 import { projects } from "@/services/FetchProjects";
+import type { Personal_Projects } from "@/types";
+import { cn } from "@/lib/utils";
 
-const PROJECT_LIST = projects.personal_projects;
+const LIST: Personal_Projects[] = projects.personal_projects;
+const N = LIST.length;
 
-const ARC_ITEMS: ArcItem[] = PROJECT_LIST.map((project) => ({
-  image: project.image,
-  title: project.name,
-  caption: project.description,
-  href: project.live || project.code,
-}));
+const LABELS: Record<string, string> = {
+  nextjs: "next.js",
+  tailwindcss: "tailwind",
+  "framer-motion": "motion",
+  "react+vite": "react",
+};
+const label = (t: string) => LABELS[t.toLowerCase()] ?? t.toLowerCase();
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Signed shortest distance from the active slide, wrapping around. */
+const offsetOf = (i: number, active: number) => {
+  let o = (i - active) % N;
+  if (o > N / 2) o -= N;
+  if (o < -N / 2) o += N;
+  return o;
+};
+
+/* ─── A single card in the 3D ring ─────────────────────────── */
+function Card({
+  p,
+  offset,
+  onSelect,
+}: {
+  p: Personal_Projects;
+  offset: number;
+  onSelect: () => void;
+}) {
+  const center = offset === 0;
+  const abs = Math.abs(offset);
+  const hidden = abs > 2;
+
+  // cursor tilt + glare for the centre card
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const srx = useSpring(rx, { stiffness: 200, damping: 20 });
+  const sry = useSpring(ry, { stiffness: 200, damping: 20 });
+  const glare = useTransform(
+    sry,
+    (v) =>
+      `radial-gradient(circle at ${50 + v * 5}% 30%, rgb(255 255 255 / 0.16), transparent 55%)`,
+  );
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!center || e.pointerType === "touch") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    ry.set(((e.clientX - r.left) / r.width - 0.5) * 16);
+    rx.set(-((e.clientY - r.top) / r.height - 0.5) * 12);
+  };
+  const reset = () => {
+    rx.set(0);
+    ry.set(0);
+  };
+
+  return (
+    <motion.div
+      className="absolute left-0 right-0 top-0 mx-auto w-[min(78vw,560px)] [transform-style:preserve-3d]"
+      initial={false}
+      animate={{
+        x: `${offset * 58}%`,
+        z: -abs * 160,
+        rotateY: Math.max(-2, Math.min(2, offset)) * 28,
+        scale: center ? 1 : 0.86,
+        opacity: hidden ? 0 : center ? 1 : abs === 1 ? 0.55 : 0.2,
+        filter: center ? "blur(0px)" : `blur(${abs * 1.2}px)`,
+      }}
+      transition={{ type: "spring", stiffness: 170, damping: 24, mass: 0.9 }}
+      style={{ zIndex: 10 - abs, pointerEvents: hidden ? "none" : "auto" }}
+    >
+      <motion.div
+        onPointerMove={onMove}
+        onPointerLeave={reset}
+        onClick={center ? undefined : onSelect}
+        style={{ rotateX: srx, rotateY: sry }}
+        className={cn(
+          "relative overflow-hidden rounded-2xl border border-line-strong bg-ink-3 shadow-2xl shadow-black/40",
+          !center && "cursor-pointer",
+        )}
+      >
+        <img
+          src={p.image}
+          alt={`${p.name} preview`}
+          draggable={false}
+          className="aspect-[16/10] w-full select-none object-cover object-top"
+        />
+        {center && (
+          <motion.div className="pointer-events-none absolute inset-0" style={{ background: glare }} />
+        )}
+        {center && p.live && p.status !== "pending" && (
+          <a
+            href={p.live}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${p.name}`}
+            className="group/open absolute inset-0 grid place-items-center"
+          >
+            <span className="flex scale-75 items-center gap-1.5 rounded-full bg-ink/85 px-4 py-2 font-mono text-xs text-fg opacity-0 backdrop-blur transition-all duration-300 group-hover/open:scale-100 group-hover/open:opacity-100">
+              visit site <FiArrowUpRight size={12} />
+            </span>
+          </a>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* ─── Snow ledge that sits on top of the centre card ───────── */
+function CenterLedge() {
+  const ref = useSnowSurface<HTMLDivElement>({ inset: 14, maxDepth: 12, seed: 0.55 });
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute left-0 right-0 top-0 mx-auto h-px w-[min(78vw,560px)]"
+    />
+  );
+}
+
+/* ─── Letters that rise in one by one ──────────────────────── */
+function RiseText({ text }: { text: string }) {
+  return (
+    <span aria-label={text} className="inline-block">
+      {text.split(" ").map((word, w) => (
+        <span key={w} className="inline-block whitespace-nowrap">
+          {[...word].map((ch, i) => (
+            <span key={i} className="inline-block overflow-hidden align-bottom">
+              <motion.span
+                aria-hidden
+                className="inline-block"
+                initial={{ y: "110%", rotate: 8 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 0.5, delay: (w * 4 + i) * 0.018, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {ch}
+              </motion.span>
+            </span>
+          ))}
+          {" "}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const Projects = () => {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [active, setActive] = useState(0);
+  const [dir, setDir] = useState(1);
+  const p = LIST[active];
+
+  const go = useCallback((delta: number) => {
+    if (delta === 0) return;
+    setDir(delta > 0 ? 1 : -1);
+    setActive((a) => (a + delta + N) % N);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, []);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
 
-  const active = PROJECT_LIST[activeIndex] ?? PROJECT_LIST[0];
+  const onPanEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.x < -50 || info.velocity.x < -400) go(1);
+    else if (info.offset.x > 50 || info.velocity.x > 400) go(-1);
+  };
 
   return (
-    <main className="-mt-20 relative h-svh w-full overflow-hidden bg-slate-950 text-slate-100">
-      {/* Subtle cyan atmospheric wash tying Projects to the Lamp hero world */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_60%_38%_at_50%_0%,rgba(34,211,238,0.13),transparent_70%)]"
-      />
-
-      <ArcGallery
-        items={ARC_ITEMS}
-        curve={1}
-        split={1}
-        parallax={1}
-        accent="#f8fafc"
-        ink="rgba(148,163,184,0.84)"
-        titleWeight={600}
-        captionWeight={400}
-        onActiveChange={setActiveIndex}
-        cursor={
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-xs font-semibold tracking-wide text-slate-950 shadow-[0_14px_34px_-10px_rgba(34,211,238,0.55)]">
-            Visit
-          </span>
-        }
-      >
-        {/* Top heading anchored safely below the fixed 80px navbar */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-6xl px-5 pt-24 md:px-8">
-          <div className="animate-hero-role flex flex-wrap items-baseline justify-between gap-3">
-            <h1 className="text-[clamp(1.75rem,3.4vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
-              Selected Work.{" "}
-              <span className="font-normal text-slate-400 pointer-coarse:hidden">
-                Scroll or drag.
-              </span>
-              <span className="hidden font-normal text-slate-400 pointer-coarse:inline">
-                Swipe to browse.
-              </span>
+    <div className="flex min-h-[calc(100svh-4rem)] flex-col overflow-x-clip">
+      <Column className="pt-10 md:pt-14">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <Mono className="animate-rise block">01 — projects</Mono>
+            <h1
+              className="animate-rise mt-3 text-3xl font-semibold tracking-[-0.03em] text-fg md:text-4xl"
+              style={{ animationDelay: "0.06s" }}
+            >
+              Things I've built
             </h1>
+          </div>
 
-            <span className="text-xs font-medium tracking-[0.14em] text-slate-400 tabular-nums">
-              {String(activeIndex + 1).padStart(2, "0")} /{" "}
-              {String(PROJECT_LIST.length).padStart(2, "0")}
+          {/* rolling counter */}
+          <div className="flex items-baseline gap-1 font-mono text-faint">
+            <span className="relative inline-flex h-9 overflow-hidden text-3xl leading-9 text-fg md:h-10 md:text-4xl md:leading-10">
+              <AnimatePresence initial={false} custom={dir} mode="popLayout">
+                <motion.span
+                  key={active}
+                  custom={dir}
+                  variants={{
+                    enter: (d: number) => ({ y: d > 0 ? "100%" : "-100%", opacity: 0 }),
+                    center: { y: 0, opacity: 1 },
+                    exit: (d: number) => ({ y: d > 0 ? "-100%" : "100%", opacity: 0 }),
+                  }}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ type: "spring", stiffness: 300, damping: 28 }}
+                  className="tabular-nums"
+                >
+                  {pad(active + 1)}
+                </motion.span>
+              </AnimatePresence>
             </span>
+            <span className="text-sm">/ {pad(N)}</span>
           </div>
         </div>
-      </ArcGallery>
+      </Column>
 
-      {/* Quiet bottom dock for active project stack and direct links */}
-      {active && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-6 md:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-slate-800/70 pt-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {active.stack.map((tech) => (
-                <span
-                  key={tech}
-                  className="text-xs font-medium text-slate-400"
+      {/* stage */}
+      <motion.div
+        className="relative mx-auto mt-10 w-full max-w-6xl touch-pan-y select-none [perspective:1400px] md:mt-14"
+        onPanEnd={onPanEnd}
+      >
+        <div className="relative h-[calc(min(78vw,560px)*0.625+4px)]">
+          <CenterLedge key={active} />
+          {LIST.map((proj, i) => (
+            <Card
+              key={proj.name}
+              p={proj}
+              offset={offsetOf(i, active)}
+              onSelect={() => go(offsetOf(i, active))}
+            />
+          ))}
+        </div>
+      </motion.div>
+
+      {/* controls */}
+      <Column className="mt-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center">
+            {LIST.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Show project ${i + 1}`}
+                onClick={() => go(offsetOf(i, active))}
+                className="group grid h-6 place-items-center px-0.5 cursor-pointer"
+              >
+                <motion.span
+                  layout
+                  className={cn(
+                    "block h-1 rounded-full transition-colors",
+                    i === active ? "w-6 bg-accent" : "w-2 bg-line-strong group-hover:bg-muted",
+                  )}
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            {[
+              { d: -1, Icon: FiArrowLeft, l: "Previous project" },
+              { d: 1, Icon: FiArrowRight, l: "Next project" },
+            ].map(({ d, Icon, l }) => (
+              <motion.button
+                key={d}
+                type="button"
+                aria-label={l}
+                onClick={() => go(d)}
+                whileTap={{ scale: 0.88, x: d * 3 }}
+                className="grid size-10 place-items-center rounded-full border border-line-strong bg-ink/60 text-fg backdrop-blur transition-colors hover:border-accent hover:text-accent cursor-pointer"
+              >
+                <Icon size={16} />
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      </Column>
+
+      {/* details */}
+      <Column className="mt-8 flex-1">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={active} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-fg md:text-3xl">
+              <RiseText text={p.name} />
+            </h2>
+            <motion.p
+              className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.4 }}
+            >
+              {p.description}
+            </motion.p>
+            <ul className="mt-4 flex flex-wrap gap-1.5">
+              {p.stack.map((t, i) => (
+                <motion.li
+                  key={t}
+                  initial={{ opacity: 0, scale: 0.6, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ delay: 0.22 + i * 0.05, type: "spring", stiffness: 500, damping: 22 }}
+                  className="rounded-full border border-line-strong bg-ink/50 px-2.5 py-0.5 font-mono text-[11px] text-muted"
                 >
-                  {tech}
-                </span>
+                  {label(t)}
+                </motion.li>
               ))}
-            </div>
+            </ul>
+            <motion.div
+              className="mt-5 flex items-center gap-5 font-mono text-[13px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.35 }}
+            >
+              {p.status !== "pending" && (
+                <a
+                  href={p.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1 text-fg"
+                >
+                  {host(p.live) || "visit"}
+                  <FiArrowUpRight
+                    size={13}
+                    className="text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+              )}
+              {p.code && (
+                <a
+                  href={p.code}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-fg"
+                >
+                  <FiGithub size={13} /> code
+                </a>
+              )}
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+      </Column>
 
-            <div className="pointer-events-auto flex items-center gap-2.5">
-              {active.code && (
-                <a
-                  href={active.code}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-3.5 py-1.5 text-xs font-medium text-slate-300 backdrop-blur-sm transition-[transform,border-color,color] duration-150 ease-out hover:border-cyan-400/50 hover:text-white active:scale-[0.97]"
-                >
-                  <FiGithub size={14} />
-                  <span>Source</span>
-                </a>
-              )}
-              {active.live && (
-                <a
-                  href={active.live}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-slate-950 transition-[transform,background-color] duration-150 ease-out hover:bg-cyan-50 active:scale-[0.97]"
-                >
-                  <span>Visit Live</span>
-                  <FiArrowUpRight size={14} />
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </main>
+      <Column>
+        <MetaBar className="py-8" />
+      </Column>
+    </div>
   );
 };
 

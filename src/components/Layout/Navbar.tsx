@@ -1,250 +1,104 @@
-import { NavLink, Link, useLocation } from "react-router-dom";
-import { RiMenu3Line } from "react-icons/ri";
-import { IoClose } from "react-icons/io5";
-import { useEffect, useState, useRef } from "react";
-import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { FaXTwitter } from "react-icons/fa6";
+import { NavLink, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BsSnow2 } from "react-icons/bs";
+import { FiMoon, FiSun } from "react-icons/fi";
+import Logo from "../Logo";
+import { cn } from "@/lib/utils";
+import { setTheme, useTheme } from "@/lib/theme";
 import {
-  motion,
-  navEnter,
-  scaleIn,
-  hoverScale,
-  hoverLift,
-  tapPress,
-  hoverTransition,
-  tapTransition,
-  slideIn,
-  sidebarLinkVariants,
-  navLinkVariants,
-  navLinkUnderlineVariants,
-} from "../animations/motion";
+  isSnowSeason,
+  setSnowEnabled,
+  useSnowEnabled,
+} from "../snow/snowStore";
+
+const links = [
+  { label: "projects", to: "/projects" },
+  { label: "contact", to: "/contact" },
+];
+
+const iconBtn =
+  "grid size-8 place-items-center rounded-full transition-colors duration-200 cursor-pointer hover:text-fg";
+
+function SnowToggle() {
+  const on = useSnowEnabled();
+  if (!isSnowSeason()) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => setSnowEnabled(!on)}
+      aria-pressed={on}
+      aria-label={on ? "Turn snow off" : "Turn snow on"}
+      title={on ? "Turn snow off" : "Let it snow"}
+      className={cn(iconBtn, on ? "text-frost" : "text-muted")}
+    >
+      <BsSnow2 size={14} />
+    </button>
+  );
+}
+
+function ThemeToggle() {
+  const theme = useTheme();
+  const dark = theme === "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Light mode" : "Dark mode"}
+      className={cn(iconBtn, "text-muted")}
+    >
+      {dark ? <FiSun size={16} /> : <FiMoon size={15} />}
+    </button>
+  );
+}
+
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return scrolled;
+}
 
 const Navbar = () => {
-  const links = [
-    { label: "home", link: "/" },
-    { label: "projects", link: "/projects" },
-    { label: "contact", link: "/contact" },
-  ];
-
-  const socials = [
-    {
-      link: "https://github.com/ShinobiKoda",
-      icon: <FaGithub size={30} />,
-    },
-    {
-      link: "https://x.com/sirp_xo",
-      icon: <FaXTwitter size={30} />,
-    },
-    {
-      link: "https://www.linkedin.com/in/praise-adebiyi-b8bb72287/",
-      icon: <FaLinkedin size={30} />,
-    },
-  ];
-
-  const [isOpen, setIsOpen] = useState(false);
-  const menuBtnRef = useRef<HTMLButtonElement>(null);
-
-  // Close on Escape
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // Prevent background scroll when sidebar is open
-  useEffect(() => {
-    const root = document.documentElement;
-    const body = document.body;
-    if (isOpen) {
-      root.classList.add("no-scroll");
-      body.classList.add("no-scroll");
-    } else {
-      root.classList.remove("no-scroll");
-      body.classList.remove("no-scroll");
-    }
-    return () => {
-      root.classList.remove("no-scroll");
-      body.classList.remove("no-scroll");
-    };
-  }, [isOpen]);
-
-  const location = useLocation();
-
+  const scrolled = useScrolled();
   return (
-    <>
-      <motion.nav
-        variants={navEnter}
-        initial="initial"
-        animate="animate"
-        className="fixed top-0 inset-x-0 z-40 backdrop-blur-md bg-transparent"
-      >
-        <div className="w-full max-w-5xl mx-auto flex items-center justify-between px-4 lg:px-8 h-20">
-          <motion.div
-            variants={scaleIn}
-            initial="initial"
-            animate="animate"
-            whileHover={hoverScale}
-            transition={hoverTransition}
-            className="py-[19px]"
-          >
-            <Link to="/" className="flex items-center" aria-label="Home">
-              <div className="w-16 h-16">
-                <img
-                  src="/images/logo.webp"
-                  alt="Logo Image"
-                  className="w-full"
-                  width="64"
-                  height="64"
-                />
-              </div>
-              <span className="font-bold text-base text-white">Praise</span>
-            </Link>
-          </motion.div>
+  <header
+    className={cn(
+      "fixed inset-x-0 top-0 z-40 transition-[background-color,backdrop-filter] duration-300",
+      scrolled ? "bg-ink/75 backdrop-blur-md" : "bg-transparent",
+    )}
+  >
+    <nav className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
+      <Link to="/" className="group flex items-center gap-2" aria-label="Home">
+        <Logo className="size-9" />
+        <span className="font-mono text-sm text-fg">sir-p</span>
+      </Link>
 
-          <motion.ul className="hidden lg:flex items-center gap-[54px]">
-            {links.map((l, index) => (
-              <motion.li
-                key={index}
-                variants={navLinkVariants}
-                initial="initial"
-                animate="animate"
-                whileHover="hover"
-                className="list-none relative"
-              >
-                <NavLink
-                  to={l.link}
-                  className="text-base font-medium relative"
-                  aria-label={`Navigate to ${l.label}`}
-                >
-                  <span className="text-(--text-primary)">#</span>
-                  <span
-                    className={
-                      location.pathname === l.link
-                        ? "text-white"
-                        : "text-(--text-gray)"
-                    }
-                  >
-                    <span>{l.label}</span>
-                  </span>
-                  <motion.div
-                    className="absolute left-0 -bottom-1 h-px bg-(--text-primary)"
-                    variants={navLinkUnderlineVariants}
-                  />
-                </NavLink>
-              </motion.li>
-            ))}
-          </motion.ul>
-
-          <motion.button
-            className="lg:hidden inline-flex items-center justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25 }}
-            whileHover={{ rotate: 8, scale: 1.05 }}
-            whileTap={{ ...tapPress, transition: tapTransition }}
-            onClick={() => setIsOpen(true)}
-            aria-label="Open menu"
-            ref={menuBtnRef}
+      <div className="flex items-center gap-4 sm:gap-6">
+        {links.map((l) => (
+          <NavLink
+            key={l.to}
+            to={l.to}
+            className={({ isActive }) =>
+              cn(
+                "font-mono text-[13px] transition-colors duration-200",
+                isActive ? "text-fg" : "text-muted hover:text-fg",
+              )
+            }
           >
-            <RiMenu3Line size={24} className="text-white" />
-          </motion.button>
+            {l.label}
+          </NavLink>
+        ))}
+        <div className="flex items-center gap-1">
+          <SnowToggle />
+          <ThemeToggle />
         </div>
-
-        <motion.aside
-          className="fixed top-0 right-0 h-screen w-full bg-(--background-color) z-50 lg:hidden flex flex-col"
-          variants={slideIn}
-          initial="closed"
-          animate={isOpen ? "open" : "closed"}
-          aria-hidden={!isOpen}
-          inert={!isOpen}
-          role="dialog"
-          aria-label="Mobile navigation"
-        >
-          <div className="flex items-center justify-between px-4 pt-4 pb-2 border-b border-white/10">
-            <div className="w-[72px] h-[72px]">
-              <img
-                src="/images/logo.webp"
-                alt="Logo Image"
-                className="w-full"
-                width="64"
-                height="64"
-              />
-            </div>
-            <motion.button
-              variants={sidebarLinkVariants}
-              whileHover={{ rotate: 8, scale: 1.05 }}
-              whileTap={tapPress}
-              transition={hoverTransition}
-              onClick={() => {
-                setIsOpen(false);
-                menuBtnRef.current?.focus();
-              }}
-              aria-label="Close menu"
-              className="text-[#D9D9D9]"
-            >
-              <IoClose size={24} />
-            </motion.button>
-          </div>
-
-          <motion.ul className="flex flex-col gap-8 px-4 mt-[47px]">
-            {links.map((l, i) => (
-              <motion.li
-                key={i}
-                variants={sidebarLinkVariants}
-                whileHover={hoverScale}
-                transition={hoverTransition}
-                className="list-none"
-                onClick={() => {
-                  setIsOpen(false);
-                  menuBtnRef.current?.focus();
-                }}
-              >
-                <NavLink
-                  to={l.link}
-                  className="text-base font-medium"
-                  aria-label={`Navigate to ${l.label}`}
-                >
-                  <span className="text-(--text-primary)">#</span>
-                  <span
-                    className={
-                      location.pathname === l.link
-                        ? "text-white"
-                        : "text-(--text-gray)"
-                    }
-                  >
-                    <span>{l.label}</span>
-                  </span>
-                </NavLink>
-              </motion.li>
-            ))}
-          </motion.ul>
-
-          <motion.ul className="flex items-center gap-2 mt-[107px] justify-center">
-            {socials.map((social, index) => (
-              <motion.li
-                key={index}
-                variants={sidebarLinkVariants}
-                whileHover={hoverLift}
-                transition={hoverTransition}
-                className="list-none"
-              >
-                <NavLink
-                  to={social.link}
-                  className="h-16 w-16 flex items-center justify-center text-(--text-gray)"
-                  target="_blank"
-                  aria-label="Visit my social profile"
-                >
-                  {social.icon}
-                </NavLink>
-              </motion.li>
-            ))}
-          </motion.ul>
-        </motion.aside>
-      </motion.nav>
-      <div className="h-20" aria-hidden />
-    </>
+      </div>
+    </nav>
+  </header>
   );
 };
 

@@ -1,56 +1,92 @@
 import { Link } from "react-router-dom";
-import { LampContainer } from "@/components/ui/lamp";
+import { FiArrowUpRight } from "react-icons/fi";
+import { Column, Ledge, MetaBar } from "@/components/ui/primitives";
+import ProximityName from "@/components/fun/ProximityName";
+import ScrambleWord from "@/components/fun/ScrambleWord";
+import { isSnowSeason, useKicked, useSnowEnabled } from "@/components/snow/snowStore";
+import { RESUME_URL, socials } from "@/data/site";
 
-const Home = () => {
+const link =
+  "group inline-flex items-center gap-1 font-mono text-[13px] lowercase text-muted transition-colors duration-200 hover:text-fg";
+
+const WORDS = ["fast", "accessible", "delightful", "reliable", "fun"];
+
+function SnowHint() {
+  const kicked = useKicked();
+  const on = useSnowEnabled() && isSnowSeason();
+  if (!on || kicked > 0) return null;
   return (
-    <LampContainer className="-mt-20 min-h-screen rounded-none">
-      <div className="flex flex-col items-center text-center">
-        {/* Masked pure-CSS compositor rise */}
-        <div className="overflow-hidden pb-2">
-          <h1 className="animate-hero-rise bg-gradient-to-b from-white via-slate-100 to-slate-400 bg-clip-text text-[clamp(3.25rem,10vw,9.25rem)] font-bold uppercase leading-[0.94] tracking-[-0.035em] text-transparent select-none will-change-transform">
-            Adebiyi Praise
-          </h1>
-        </div>
-
-        {/* Role title with subtle expanding hairlines */}
-        <div className="animate-hero-role mt-4 flex items-center gap-4 will-change-transform">
-          <span
-            aria-hidden
-            className="animate-hero-line hidden sm:block h-px w-10 origin-right bg-gradient-to-r from-transparent to-cyan-400/60"
-          />
-          <p className="text-[clamp(1rem,1.9vw,1.35rem)] font-medium tracking-[0.2em] text-cyan-100/80">
-            Full Stack Developer
-          </p>
-          <span
-            aria-hidden
-            className="animate-hero-line hidden sm:block h-px w-10 origin-left bg-gradient-to-l from-transparent to-cyan-400/60"
-          />
-        </div>
-
-        {/* Quiet 1-line positioning copy */}
-        <p className="animate-hero-copy mt-5 max-w-md text-sm sm:text-base font-normal leading-relaxed text-slate-400 will-change-transform">
-          Engineering fast, accessible, production-ready web products with
-          Next.js, TypeScript, and modern backend systems.
-        </p>
-
-        {/* Tactile, restrained CTAs */}
-        <div className="animate-hero-cta mt-9 flex flex-wrap items-center justify-center gap-3.5 will-change-transform">
-          <Link
-            to="/projects"
-            className="inline-flex items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.18)] transition-[transform,background-color,box-shadow] duration-150 ease-out hover:bg-cyan-50 hover:shadow-[0_0_32px_rgba(34,211,238,0.3)] active:scale-[0.97]"
-          >
-            View Projects
-          </Link>
-          <Link
-            to="/contact"
-            className="inline-flex items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/40 px-6 py-2.5 text-sm font-medium text-slate-200 backdrop-blur-sm transition-[transform,border-color,color,background-color] duration-150 ease-out hover:border-cyan-400/50 hover:bg-slate-900/80 hover:text-white active:scale-[0.97]"
-          >
-            Get in Touch
-          </Link>
-        </div>
-      </div>
-    </LampContainer>
+    <p className="mt-6 font-mono text-[11px] text-faint">
+      <span className="pointer-coarse:hidden">psst — sweep your cursor across the snowy line ↑</span>
+      <span className="hidden pointer-coarse:inline">psst — tap the snowy line ↑</span>
+    </p>
   );
-};
+}
+
+const Home = () => (
+  <Column className="flex h-[calc(100svh-4rem)] flex-col">
+    <div className="flex flex-1 flex-col justify-center pb-10">
+      <p
+        className="animate-rise flex items-center gap-2 font-mono text-xs text-muted"
+        style={{ animationDelay: "0.04s" }}
+      >
+        <span className="relative flex size-1.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-50" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
+        </span>
+        available for remote work
+      </p>
+
+      <h1
+        className="animate-rise mt-6 text-[clamp(2.6rem,7vw,4.25rem)] leading-[1.02] tracking-[-0.04em] text-fg"
+        style={{ animationDelay: "0.1s" }}
+      >
+        <ProximityName text="Praise Adebiyi" />
+      </h1>
+
+      <p
+        className="animate-rise mt-5 max-w-xl text-lg leading-relaxed text-muted md:text-xl"
+        style={{ animationDelay: "0.18s" }}
+      >
+        Full-stack developer building web products with{" "}
+        <span className="text-fg">Next.js</span>,{" "}
+        <span className="text-fg">TypeScript</span> and{" "}
+        <span className="text-fg">Supabase</span> — and making them{" "}
+        <ScrambleWord words={WORDS} className="font-mono text-[0.92em] text-accent" />.
+      </p>
+
+      <div className="animate-rise mt-12" style={{ animationDelay: "0.26s" }}>
+        <Ledge />
+        <nav className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link to="/projects" className={link}>
+            <span className="text-fg">projects</span>
+            <span className="text-accent transition-transform duration-200 group-hover:translate-x-0.5">
+              →
+            </span>
+          </Link>
+          <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className={link}>
+            résumé
+            <FiArrowUpRight size={12} />
+          </a>
+          {socials.map((s) => (
+            <a
+              key={s.href}
+              href={s.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              {s.label.split(" ")[0]}
+              <FiArrowUpRight size={12} />
+            </a>
+          ))}
+        </nav>
+        <SnowHint />
+      </div>
+    </div>
+
+    <MetaBar className="animate-rise pb-8" />
+  </Column>
+);
 
 export default Home;
