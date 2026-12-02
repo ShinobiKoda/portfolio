@@ -1,168 +1,88 @@
-import Header from "../components/Layout/Header";
-import ContactForm from "../components/ContactForm";
-import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { RiTwitterXFill } from "react-icons/ri";
-import { NavLink } from "react-router-dom";
-import {
-  motion,
-  fadeUp,
-  sectionReveal,
-  staggerFast,
-  hoverScale,
-  hoverLift,
-} from "../components/animations/motion";
-import { FaDiscord, FaTelegram } from "react-icons/fa";
 import { useState } from "react";
-import { IoMdMail } from "react-icons/io";
-import Footer from "../components/Layout/Footer";
+import { FiCheck, FiCopy } from "react-icons/fi";
+import ContactForm from "../components/ContactForm";
+import { Column, MetaBar, Mono, PageHeader, Reveal } from "@/components/ui/primitives";
+import { useSnowSurface } from "@/components/snow/snowStore";
+import { channels } from "@/data/site";
 
-const Contact = () => {
-  const socials = [
-    {
-      link: "https://github.com/ShinobiKoda",
-      icon: <FaGithub size={30} />,
-    },
-    {
-      link: "https://x.com/sirp_xo",
-      icon: <RiTwitterXFill size={30} />,
-    },
-    {
-      link: "https://www.linkedin.com/in/praise-adebiyi-b8bb72287/",
-      icon: <FaLinkedin size={30} />,
-    },
-  ];
+type Channel = (typeof channels)[number];
 
-  const [copied, setCopied] = useState<{ message: string; visible: boolean }>({
-    message: "",
-    visible: false,
-  });
+function ChannelRow({ c }: { c: Channel }) {
+  const ledge = useSnowSurface<HTMLLIElement>({ maxDepth: 7, seed: 0.5 });
+  const [copied, setCopied] = useState(false);
 
-  const handleCopy = async (text: string, label: string) => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied({ message: `${label} copied`, visible: true });
-      setTimeout(() => {
-        setCopied((prev) => ({ ...prev, visible: false }));
-      }, 2000);
-    } catch (e) {
-      setCopied({ message: `Failed to copy ${label}`, visible: true });
-      setTimeout(() => {
-        setCopied((prev) => ({ ...prev, visible: false }));
-      }, 2000);
+      await navigator.clipboard.writeText(c.value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked */
     }
   };
+
   return (
-    <div className="w-full min-h-screen flex flex-col">
-      <Header
-        title="contact"
-        description="Open to remote contracts and full-time roles."
-      />
-      <motion.section
-        variants={sectionReveal}
-        initial="initial"
-        whileInView="animate"
-        viewport={{ once: true, amount: 0.05 }}
-        className="w-full max-w-5xl mx-auto px-4 lg:px-8 mt-[46px] grid grid-cols-1 md:grid-cols-2 gap-8 items-start"
-      >
-        <motion.div
-          className="border border-(--text-gray) p-4 space-y-4"
-          variants={fadeUp}
+    <li
+      ref={ledge}
+      className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 border-t border-line py-4"
+    >
+      <Mono>{c.label}</Mono>
+      {c.href ? (
+        <a
+          href={c.href}
+          target={c.href.startsWith("http") ? "_blank" : undefined}
+          rel="noopener noreferrer"
+          className="truncate text-fg transition-colors hover:text-accent"
         >
-          <h2 className="font-semibold text-base text-white">
-            Message me here
-          </h2>
-          <ul className="flex flex-col gap-4">
-            <motion.li
-              className="flex items-center text-(--text-gray) font-normal text-base gap-2 cursor-pointer"
-              variants={fadeUp}
-              whileHover={hoverScale}
-              onClick={() => handleCopy("sirp_57021", "Discord handle")}
-              title="Click to copy"
-            >
-              <FaDiscord size={24} />
-              <span>sirp_57021</span>
-            </motion.li>
-            <motion.li
-              className="flex items-center text-(--text-gray) font-normal text-base gap-2 cursor-pointer"
-              variants={fadeUp}
-              whileHover={hoverScale}
-              onClick={() => handleCopy("@sirp_dev", "Telegram handle")}
-              title="Click to copy"
-            >
-              <FaTelegram size={24} />
-              <span>@sirp_dev</span>
-            </motion.li>
-            <motion.li
-              className="flex items-center text-(--text-gray) font-normal text-base gap-2 cursor-pointer"
-              variants={fadeUp}
-              whileHover={hoverScale}
-              onClick={() => handleCopy("sirp2804@gmail.com", "Email")}
-              title="Click to copy"
-            >
-              <IoMdMail size={24} />
-              <span>sirp2804@gmail.com</span>
-            </motion.li>
-          </ul>
-        </motion.div>
-        <motion.div variants={fadeUp}>
-          <ContactForm />
-        </motion.div>
-      </motion.section>
-
-      <motion.section
-        variants={sectionReveal}
-        initial="initial"
-        whileInView="animate"
-        viewport={{ once: true, amount: 0.05 }}
-        className="mt-[25px] w-full px-4 lg:px-8 max-w-5xl mx-auto space-y-[22px]"
-      >
-        <motion.h2
-          className="font-medium text-2xl lg:text-[32px]"
-          variants={fadeUp}
-        >
-          <span className="text-(--text-primary)">#</span>
-          <span className="text-white">all-media</span>
-        </motion.h2>
-        <motion.ul className="flex items-center gap-4" variants={staggerFast}>
-          {socials.map((social, index) => (
-            <motion.li
-              key={index}
-              variants={fadeUp}
-              whileHover={hoverLift}
-              className="list-none"
-            >
-              <NavLink
-                to={social.link}
-                className="text-(--text-gray)"
-                target="_blank"
-                aria-label="Visit my social profile"
-              >
-                {social.icon}
-              </NavLink>
-            </motion.li>
-          ))}
-        </motion.ul>
-      </motion.section>
-      {copied.visible && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
-          transition={{ duration: 0.25, ease: [0.25, 0, 0.35, 1] }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 border border-(--text-primary) bg-(--bg-primary,#0a0a0a) text-white shadow-md"
-        >
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 bg-(--text-primary)"></span>
-            <span className="text-sm font-medium">{copied.message}</span>
-          </div>
-        </motion.div>
+          {c.value}
+        </a>
+      ) : (
+        <span className="truncate text-fg">{c.value}</span>
       )}
-
-      <div className="mt-auto pt-[145px]">
-        <Footer />
-      </div>
-    </div>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={`Copy ${c.label}`}
+        className="inline-flex items-center gap-1.5 font-mono text-xs text-faint transition-colors hover:text-fg cursor-pointer"
+      >
+        {copied ? (
+          <>
+            <FiCheck size={12} className="text-pine" /> copied
+          </>
+        ) : (
+          <>
+            <FiCopy size={12} /> copy
+          </>
+        )}
+      </button>
+    </li>
   );
-};
+}
+
+const Contact = () => (
+  <Column className="pb-10">
+    <PageHeader label="02 — contact" title="Let's work together">
+      Open to remote contracts and full-time roles. Reach out directly or
+      leave a message — I usually reply within a day.
+    </PageHeader>
+
+    <Reveal className="mt-14">
+      <ul className="border-b border-line">
+        {channels.map((c) => (
+          <ChannelRow key={c.label} c={c} />
+        ))}
+      </ul>
+    </Reveal>
+
+    <Reveal delay={0.08} className="mt-16">
+      <Mono>or send a message</Mono>
+      <div className="mt-5">
+        <ContactForm />
+      </div>
+    </Reveal>
+
+    <MetaBar className="mt-20" />
+  </Column>
+);
 
 export default Contact;

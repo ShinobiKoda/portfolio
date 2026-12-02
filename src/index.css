@@ -2,28 +2,109 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", sans-serif;
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: var(--c-bg);
+  --color-ink-2: var(--c-bg-2);
+  --color-ink-3: var(--c-bg-3);
+  --color-fg: var(--c-fg);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-accent: var(--c-accent);
+  --color-frost: var(--c-accent);
+  --color-holly: #d6453d;
+  --color-pine: #4f9a6e;
 }
 
+/* Light — warm stone paper, graphite ink (no pure black / white) */
 :root {
-  --background-color: #020617;
-  --text-primary: #c778dd;
-  --text-gray: #abb2bf;
+  color-scheme: light;
+  --c-bg: #e6e4df;
+  --c-bg-2: #edebe7;
+  --c-bg-3: #f2f0ec;
+  --c-fg: #2a2926;
+  --c-muted: #6b6862;
+  --c-faint: #9c9891;
+  --c-line: rgb(42 41 38 / 0.1);
+  --c-line-strong: rgb(42 41 38 / 0.2);
+  --c-accent: #c25a24;
+
+  /* backdrop illustration */
+  --bd-far: #dcd9d2;
+  --bd-cap: #f3f1ed;
+  --bd-mid: #d4d1c9;
+  --bd-near: #cbc8bf;
+  --bd-tree-mid: #c3bfb6;
+  --bd-tree-near: #b9b5ab;
+  --bd-smoke: rgb(120 115 105 / 0.35);
+  --bd-aurora-a: rgb(236 138 79 / 0.16);
+  --bd-aurora-b: rgb(140 160 230 / 0.14);
+  --bd-orb: radial-gradient(circle at 40% 40%, #f6d9bd, #efb58a);
+  --bd-orb-glow: 0 0 80px 30px rgb(239 181 138 / 0.35);
+
+  /* legacy tokens still read by the intro / loader */
+  --background-color: #131312;
+  --text-primary: #ec8a4f;
+  --text-gray: #9c9a94;
+}
+
+/* Dark — warm graphite */
+.dark {
+  color-scheme: dark;
+  --c-bg: #131312;
+  --c-bg-2: #1a1a18;
+  --c-bg-3: #21211f;
+  --c-fg: #e9e7e2;
+  --c-muted: #9c9a94;
+  --c-faint: #64625d;
+  --c-line: rgb(255 250 240 / 0.08);
+  --c-line-strong: rgb(255 250 240 / 0.16);
+  --c-accent: #ec8a4f;
+
+  --bd-far: #191918;
+  --bd-cap: rgb(255 250 240 / 0.1);
+  --bd-mid: #1c1c1a;
+  --bd-near: #20201e;
+  --bd-tree-mid: #252523;
+  --bd-tree-near: #2a2a27;
+  --bd-smoke: rgb(255 250 240 / 0.12);
+  --bd-aurora-a: rgb(70 200 160 / 0.09);
+  --bd-aurora-b: rgb(130 100 240 / 0.08);
+  --bd-orb: radial-gradient(circle at 38% 36%, #f2efe8, #c9c5bc);
+  --bd-orb-glow: 0 0 70px 18px rgb(240 235 225 / 0.12);
 }
 
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
   width: 100%;
-  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", sans-serif;
-  background-color: var(--background-color);
+  background-color: var(--c-bg);
+  color: var(--c-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.theme-anim,
+html.theme-anim * {
+  transition: background-color 0.35s ease, border-color 0.35s ease,
+    color 0.35s ease !important;
 }
 
 ::selection {
-  background-color: rgba(34, 211, 238, 0.24);
-  color: #f8fafc;
+  background-color: color-mix(in srgb, var(--c-accent) 30%, transparent);
+  color: var(--c-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 /* Prevent background scroll when overlays/menus are open */
@@ -32,55 +113,11 @@ body,
   overscroll-behavior: contain;
 }
 
-/* Pure CSS compositor animations for Lamp & Home Hero */
-@keyframes lamp-beam {
-  from {
-    opacity: 0.25;
-    transform: scaleX(0.45);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes lamp-spill {
+/* ─── Hero entrance (pure CSS, compositor-only) ───────────────── */
+@keyframes rise {
   from {
     opacity: 0;
-    transform: scale(0.88);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes lamp-core {
-  from {
-    opacity: 0.15;
-    transform: scaleX(0.45);
-  }
-  to {
-    opacity: 0.75;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes lamp-bar {
-  from {
-    opacity: 0.35;
-    transform: scaleX(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 105%, 0);
+    transform: translate3d(0, 0.35em, 0);
   }
   to {
     opacity: 1;
@@ -88,63 +125,102 @@ body,
   }
 }
 
-@keyframes hero-fade-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.animate-rise {
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes hero-line {
-  from {
-    transform: scaleX(0);
+/* ─── Santa hat sway ──────────────────────────────────────────── */
+@keyframes hat-tip-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
   }
-  to {
-    transform: scaleX(1);
+  50% {
+    transform: rotate(-7deg);
   }
 }
 
-.animate-lamp-beam {
-  animation: lamp-beam 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+@keyframes hat-bounce {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(var(--hat-tilt, -14deg));
+  }
+  40% {
+    transform: translate(0, -3px) rotate(calc(var(--hat-tilt, -14deg) - 6deg));
+  }
+  70% {
+    transform: translate(0, 0) rotate(calc(var(--hat-tilt, -14deg) + 3deg));
+  }
 }
 
-.animate-lamp-spill {
-  animation: lamp-spill 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+.hat-tip {
+  transform-box: view-box;
+  transform-origin: 58px 22px;
+  animation: hat-tip-sway 3.2s ease-in-out infinite;
 }
 
-.animate-lamp-core {
-  animation: lamp-core 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+.group:hover .hat {
+  animation: hat-bounce 0.7s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 
-.animate-lamp-bar {
-  animation: lamp-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+/* ─── Illustrated backdrop ────────────────────────────────────── */
+.bd-aurora-a {
+  background: var(--bd-aurora-a);
+  animation: bd-drift-a 26s ease-in-out infinite alternate;
+}
+.bd-aurora-b {
+  background: var(--bd-aurora-b);
+  animation: bd-drift-b 32s ease-in-out infinite alternate;
+}
+.bd-orb {
+  background: var(--bd-orb);
+  box-shadow: var(--bd-orb-glow);
+}
+.bd-twinkle {
+  animation: bd-twinkle 4s ease-in-out infinite;
+}
+.bd-sway {
+  animation: bd-sway 7s ease-in-out infinite;
+}
+.bd-flicker {
+  animation: bd-flicker 3.2s ease-in-out infinite;
+}
+.bd-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bd-smoke 4.8s ease-out infinite;
+  opacity: 0;
 }
 
-.animate-hero-rise {
-  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+@keyframes bd-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(12vw, 6vh, 0) scale(1.15); }
+}
+@keyframes bd-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to { transform: translate3d(-10vw, 8vh, 0) scale(0.95); }
+}
+@keyframes bd-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.7; }
+}
+@keyframes bd-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes bd-flicker {
+  0%, 100% { opacity: 0.9; }
+  45% { opacity: 1; }
+  50% { opacity: 0.75; }
+  55% { opacity: 0.95; }
+}
+@keyframes bd-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(14px, -46px) scale(2.6); }
 }
 
-.animate-hero-role {
-  animation: hero-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
-}
-
-.animate-hero-line {
-  animation: hero-line 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
-}
-
-.animate-hero-copy {
-  animation: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
-}
-
-.animate-hero-cta {
-  animation: hero-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
-}
-
-/* Liquid fill / unfill animation inside the logo loader */
+/* ─── Logo liquid loader (used by LoadingSpinner) ─────────────── */
 @keyframes logo-water-level {
   0% {
     transform: translate3d(0, 102%, 0);
@@ -181,15 +257,15 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-lamp-beam,
-  .animate-lamp-spill,
-  .animate-lamp-core,
-  .animate-lamp-bar,
-  .animate-hero-rise,
-  .animate-hero-role,
-  .animate-hero-line,
-  .animate-hero-copy,
-  .animate-hero-cta,
+  .animate-rise,
+  .hat-tip,
+  .bd-aurora-a,
+  .bd-aurora-b,
+  .bd-twinkle,
+  .bd-sway,
+  .bd-flicker,
+  .bd-smoke,
+  .group:hover .hat,
   .animate-logo-water,
   .animate-logo-wave-front,
   .animate-logo-wave-back {

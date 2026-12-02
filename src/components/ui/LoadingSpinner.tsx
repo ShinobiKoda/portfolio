@@ -15,7 +15,7 @@ const logoMaskStyle: CSSProperties = {
 const LoadingSpinner = () => {
   return (
     <div
-      className="flex items-center justify-center w-full min-h-screen bg-slate-950"
+      className="flex items-center justify-center w-full min-h-[70svh]"
       role="status"
       aria-label="Loading"
     >

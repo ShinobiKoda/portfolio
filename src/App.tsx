@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-import SocialBar from "./components/Layout/SocialBar";
 import { Analytics } from "@vercel/analytics/react";
 import Toast from "./components/Toast";
 import Navbar from "./components/Layout/Navbar";
+import { SnowGround } from "./components/ui/primitives";
+import Backdrop from "./components/fun/Backdrop";
 import LoadingSpinner from "./components/ui/LoadingSpinner";
 import Intro from "./components/Intro";
+import { isSnowSeason, useSnowEnabled } from "./components/snow/snowStore";
 import {
   motion,
   AnimatePresence,
@@ -19,18 +21,29 @@ const Contact = lazy(() => import("./pages/Contact"));
 const ProjectsPage = lazy(() => import("./pages/Projects"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Lazy load heavy components
-const ParticlesAnimation = lazy(
-  () => import("./components/animations/Particles/Particles"),
-);
+// Snow engine only ships when it's needed
+const SnowCanvas = lazy(() => import("./components/snow/SnowCanvas"));
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
 
 export default function App() {
   const location = useLocation();
 
-  const isHolidaySeason = () => {
-    // Match particleConfig logic: show particles in December only
-    return new Date().getMonth() === 11;
-  };
+  const snowOn = useSnowEnabled();
+  const reducedMotion = useReducedMotion();
+  const showSnow = isSnowSeason() && snowOn && !reducedMotion;
 
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
@@ -68,20 +81,23 @@ export default function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, ease: [0.25, 0, 0.35, 1] }}
-            className="w-full min-h-screen bg-(--background-color) relative"
+            className="relative min-h-screen w-full"
           >
-            <div className="relative z-30">
-              {(location.pathname === "/" || isHolidaySeason()) && (
+            <div className="relative">
+              {showSnow && (
                 <Suspense fallback={null}>
-                  <ParticlesAnimation className="pointer-events-none fixed inset-0 z-[35] h-full w-full" />
+                  <SnowCanvas />
                 </Suspense>
               )}
+              <Backdrop />
               <Toast />
               <Navbar />
-              <SocialBar />
+              {showSnow && <SnowGround />}
+              <div className="h-16" aria-hidden />
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={location.pathname}
+                  className="relative z-10"
                   variants={pageTransitionVariants}
                   initial="initial"
                   animate="animate"

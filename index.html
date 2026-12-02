@@ -44,7 +44,7 @@
     />
     <meta name="twitter:site" content="@sirp_xo" />
     <meta name="twitter:creator" content="@sirp_xo" />
-    <meta name="theme-color" content="#020617" />
+    <meta name="theme-color" content="#131312" />
 
     <link rel="shortcut icon" href="/images/logo.webp" type="image/x-icon" />
     <title>Adebiyi Praise (Sir P) | Portfolio</title>
@@ -91,7 +91,12 @@
       html,
       body,
       #root {
-        background-color: #020617;
+        background-color: #e6e4df;
+      }
+      html.dark,
+      html.dark body,
+      html.dark #root {
+        background-color: #131312;
       }
       .js-enabled #static-fallback {
         display: none !important;
@@ -99,6 +104,12 @@
     </style>
     <script>
       document.documentElement.classList.add("js-enabled");
+      (function () {
+        var t;
+        try { t = localStorage.getItem("theme"); } catch (e) {}
+        if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        if (t === "dark") document.documentElement.classList.add("dark");
+      })();
     </script>
   </head>
   <body>
