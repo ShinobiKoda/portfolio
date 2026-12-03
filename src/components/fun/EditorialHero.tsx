@@ -780,7 +780,7 @@ export default function EditorialHero() {
               </span>
             </motion.div>
 
-            <p className="mt-4 text-2xl leading-[1.12] font-medium tracking-[-0.02em] text-fg md:text-[28px]">
+            {/* <p className="mt-4 text-2xl leading-[1.12] font-medium tracking-[-0.02em] text-fg md:text-[28px]">
               {HEADLINE_LINES.map((line, index) => (
                 <motion.span
                   key={line}
@@ -792,9 +792,9 @@ export default function EditorialHero() {
                   {line}
                 </motion.span>
               ))}
-            </p>
+            </p> */}
 
-            <motion.hr
+            {/* <motion.hr
               className="my-5 h-[2px] w-14 origin-left border-0 bg-accent"
               initial={
                 reduceMotion
@@ -803,9 +803,9 @@ export default function EditorialHero() {
               }
               animate={{ transform: "scaleX(1)" }}
               transition={reveal(reduceMotion, 0.72, 0.85)}
-            />
+            /> */}
 
-            <motion.p
+            {/* <motion.p
               className="max-w-sm text-[15px] leading-relaxed text-muted"
               initial={
                 reduceMotion
@@ -817,7 +817,7 @@ export default function EditorialHero() {
             >
               Specializing in Next.js, TypeScript and Supabase — turning
               ambitious ideas into reliable, production-ready software.
-            </motion.p>
+            </motion.p> */}
 
             <motion.div
               className="mt-7 flex flex-wrap items-center gap-3"
@@ -880,8 +880,8 @@ export default function EditorialHero() {
             </motion.div>
           </div>
 
-          <div className="lg:col-span-7">
-            <StudioLetter onScreen={onScreen} />
+          <div className="hidden lg:block lg:col-span-7">
+            {isWide && <StudioLetter onScreen={onScreen} />}
           </div>
         </div>
       </div>
