@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import Toast from "./components/Toast";
@@ -54,6 +54,16 @@ export default function App() {
     }
   });
 
+  const [cameFromIntro] = useState(showIntro);
+  const initialPathRef = useRef(location.pathname);
+  const [navigated, setNavigated] = useState(false);
+
+  useEffect(() => {
+    if (location.pathname !== initialPathRef.current) {
+      setNavigated(true);
+    }
+  }, [location.pathname]);
+
   const handleIntroFinish = useCallback(() => {
     setShowIntro(false);
     try {
@@ -72,13 +82,13 @@ export default function App() {
     <>
       <Analytics />
 
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence mode="wait">
         {showIntro ? (
           <Intro key="intro" onFinish={handleIntroFinish} />
         ) : (
           <motion.div
             key="app"
-            initial={{ opacity: 0 }}
+            initial={cameFromIntro ? { opacity: 0 } : false}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, ease: [0.25, 0, 0.35, 1] }}
             className="relative min-h-screen w-full"
@@ -94,12 +104,12 @@ export default function App() {
               <Navbar />
               {showSnow && <SnowGround />}
               <div className="h-16" aria-hidden />
-              <AnimatePresence mode="wait" initial={false}>
+              <AnimatePresence mode="wait">
                 <motion.div
                   key={location.pathname}
                   className="relative z-10"
                   variants={pageTransitionVariants}
-                  initial="initial"
+                  initial={navigated ? "initial" : false}
                   animate="animate"
                   exit="exit"
                 >
