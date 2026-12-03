@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import Toast from "./components/Toast";
 import Navbar from "./components/Layout/Navbar";
+import SocialBar from "./components/Layout/SocialBar";
 import { SnowGround } from "./components/ui/primitives";
 import Backdrop from "./components/fun/Backdrop";
 import LoadingSpinner from "./components/ui/LoadingSpinner";
@@ -102,6 +103,7 @@ export default function App() {
               <Backdrop />
               <Toast />
               <Navbar />
+              <SocialBar />
               {showSnow && <SnowGround />}
               <div className="h-16" aria-hidden />
               <AnimatePresence mode="wait">
