@@ -8,6 +8,7 @@ export interface Personal_Projects{
   name: string;
   description: string;
   image: string;
+  video?: string;
   live: string;
   code?: string;
   status?: string;
@@ -18,5 +19,6 @@ export interface Contributed{
   name: string;
   contribution: string;
   image: string;
+  video?: string;
   live: string;
 }

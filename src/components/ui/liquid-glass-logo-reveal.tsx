@@ -447,7 +447,7 @@ void main() {
   }
   float shadowFall = max(sd, 0.0) / (0.9 * uPlateScale);
   bg *= 1.0 - uShadow * 0.03 * exp(-shadowFall * shadowFall) * step(0.0, sd);
-  vec3 haloCol = mix(vec3(0.62, 0.69, 0.80), vec3(1.0), uLightScene);
+  vec3 haloCol = mix(vec3(0.86, 0.78, 0.70), vec3(1.0), uLightScene);
   bg = mix(bg, haloCol, clamp(uHalo * (0.30 * exp(-outside / (0.025 * uPlateScale)) + 0.07 * exp(-outside / (0.12 * uPlateScale))), 0.0, 1.0) * step(0.0, sd));
 
   vec3 col = bg;
@@ -504,7 +504,7 @@ void main() {
 
     float glassAmt = pow(1.0 - uDissolve, 1.5);
     float lit = uSpec * glassAmt;
-    vec3 rimCol = mix(vec3(0.80, 0.87, 0.97), vec3(1.0), uLightGlass);
+    vec3 rimCol = mix(vec3(0.95, 0.90, 0.84), vec3(1.0), uLightGlass);
 
     // Light backdrop: the thick edge glows softly white over a clear face, with a hairline that is
     // bright along the top and right and a thin dark silhouette down the left and bottom.

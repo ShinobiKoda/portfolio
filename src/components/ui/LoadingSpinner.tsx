@@ -23,11 +23,11 @@ const LoadingSpinner = () => {
         {/* Dim base silhouette ("empty bottle") */}
         <div
           aria-hidden
-          className="absolute inset-0 bg-white/15"
+          className="absolute inset-0 bg-fg/15"
           style={logoMaskStyle}
         />
 
-        {/* Liquid white fill masked strictly to the logo shape */}
+        {/* Liquid fill masked strictly to the logo shape */}
         <div
           aria-hidden
           className="absolute inset-0 overflow-hidden"
@@ -38,16 +38,16 @@ const LoadingSpinner = () => {
             <svg
               viewBox="0 0 200 120"
               preserveAspectRatio="none"
-              className="animate-logo-wave-back absolute left-0 top-0 h-full w-[200%] fill-white/45 will-change-transform"
+              className="animate-logo-wave-back absolute left-0 top-0 h-full w-[200%] fill-fg/40 will-change-transform"
             >
               <path d="M 0 14 Q 25 4, 50 14 T 100 14 T 150 14 T 200 14 L 200 120 L 0 120 Z" />
             </svg>
 
-            {/* Front solid white liquid wave */}
+            {/* Front solid liquid wave */}
             <svg
               viewBox="0 0 200 120"
               preserveAspectRatio="none"
-              className="animate-logo-wave-front absolute left-0 top-0.5 h-full w-[200%] fill-white will-change-transform"
+              className="animate-logo-wave-front absolute left-0 top-0.5 h-full w-[200%] fill-fg will-change-transform"
             >
               <path d="M 0 12 Q 25 2, 50 12 T 100 12 T 150 12 T 200 12 L 200 120 L 0 120 Z" />
             </svg>

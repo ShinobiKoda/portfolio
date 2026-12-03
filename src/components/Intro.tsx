@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef } from "react";
 import { motion, introContainer } from "./animations/motion";
 import { GlassIconReveal } from "@/components/ui/liquid-glass-logo-reveal";
+import { useTheme } from "@/lib/theme";
 
 interface IntroProps {
   onFinish?: () => void;
 }
 
 export default function Intro({ onFinish }: IntroProps) {
+  const theme = useTheme();
+  const isDark = theme === "dark";
   const finishedRef = useRef(false);
   const holdTimerRef = useRef<number | null>(null);
 
@@ -37,7 +40,7 @@ export default function Intro({ onFinish }: IntroProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 h-svh w-full overflow-hidden bg-slate-950"
+      className="fixed inset-0 z-50 h-svh w-full overflow-hidden bg-ink"
       variants={introContainer}
       initial="initial"
       animate="animate"
@@ -46,11 +49,11 @@ export default function Intro({ onFinish }: IntroProps) {
       <GlassIconReveal
         logo="/images/logo.webp"
         label="Praise logo"
-        look="dark"
-        background="#020617"
-        plateColor="#0f172a"
-        logoColor="#ffffff"
-        iconPlate
+        look={isDark ? "dark" : "light"}
+        background={isDark ? "#131312" : "#e6e4df"}
+        plateColor={isDark ? "#1c1b19" : "#f2f0ec"}
+        logoColor={isDark ? "#e9e7e2" : "#2a2926"}
+        iconPlate={isDark}
         tileSize={280}
         logoScale={0.76}
         finalScale={0.92}
@@ -70,7 +73,7 @@ export default function Intro({ onFinish }: IntroProps) {
       <button
         type="button"
         onClick={finish}
-        className="absolute bottom-8 right-8 text-xs tracking-widest uppercase text-(--text-gray)/60 hover:text-white transition-colors duration-200 cursor-pointer"
+        className="font-mono absolute bottom-8 right-8 text-xs tracking-widest uppercase text-muted hover:text-fg transition-colors duration-200 cursor-pointer"
       >
         Skip
       </button>

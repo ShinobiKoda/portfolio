@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiArrowRight, FiArrowUpRight, FiGithub } from "react-icons/fi";
 import {
   AnimatePresence,
@@ -54,6 +54,27 @@ function Card({
   const center = offset === 0;
   const abs = Math.abs(offset);
   const hidden = abs > 2;
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!p.video || !v) return;
+
+    const sync = () => {
+      if (center && !document.hidden) {
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+      }
+    };
+
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      v.pause();
+    };
+  }, [center, p.video]);
 
   // cursor tilt + glare for the centre card
   const rx = useMotionValue(0);
@@ -102,12 +123,26 @@ function Card({
           !center && "cursor-pointer",
         )}
       >
-        <img
-          src={p.image}
-          alt={`${p.name} preview`}
-          draggable={false}
-          className="aspect-[16/10] w-full select-none object-cover object-top"
-        />
+        {p.video ? (
+          <video
+            ref={videoRef}
+            src={p.video}
+            poster={p.image}
+            muted
+            loop
+            playsInline
+            preload={center ? "auto" : hidden ? "none" : "metadata"}
+            aria-label={`${p.name} preview`}
+            className="aspect-[16/10] w-full select-none object-cover object-top"
+          />
+        ) : (
+          <img
+            src={p.image}
+            alt={`${p.name} preview`}
+            draggable={false}
+            className="aspect-[16/10] w-full select-none object-cover object-top"
+          />
+        )}
         {center && (
           <motion.div className="pointer-events-none absolute inset-0" style={{ background: glare }} />
         )}
