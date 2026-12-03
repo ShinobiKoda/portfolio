@@ -33,6 +33,7 @@ interface Bit {
 }
 
 const GRAVITY = 980;
+const REGROW_S = 2.6; // how long fresh snow takes to resettle after a shake
 const REPOSE = 1.5; // max height diff (px) between neighbouring bins
 const NAV_H = 64;
 const MAX_BITS = 700;
@@ -262,6 +263,47 @@ export default function SnowCanvas() {
           base: r.top + s.offsetY + s.offsetRatio * r.height,
           top: r.top,
         });
+      }
+
+      // shaken ledges: fling the whole pile, then let snow resettle
+      for (const L of live) {
+        const { s, left, base } = L;
+        if (s.shake) {
+          const dir = s.shake;
+          const CHUNK = 4;
+          for (let i = 0; i < s.bins.length; i += CHUNK) {
+            let sum = 0;
+            let peak = 0;
+            for (let k = i; k < Math.min(s.bins.length, i + CHUNK); k++) {
+              sum += s.bins[k];
+              peak = Math.max(peak, s.bins[k]);
+              s.bins[k] = 0;
+            }
+            const count = Math.round(sum * 0.25);
+            if (count < 1) continue;
+            emitBits(
+              left + (i + CHUNK / 2) * BIN,
+              base - peak * 0.5,
+              count,
+              dir * rand(220, 460),
+              -rand(40, 170),
+              (CHUNK * BIN) / 2,
+            );
+          }
+          s.shake = 0;
+          s.spillL = s.spillR = 0;
+          s.regrowDelay = 0.45;
+          s.regrow = REGROW_S;
+        } else if (s.regrowDelay > 0) {
+          s.regrowDelay -= dt;
+        } else if (s.regrow > 0) {
+          // heavier settling than normal snowfall, easing off as the pile builds
+          s.regrow -= dt;
+          const ease = Math.max(0, s.regrow / REGROW_S);
+          const drops = Math.round(dt * 420 * (0.4 + ease));
+          const span = s.bins.length * BIN;
+          for (let n = 0; n < drops; n++) deposit(s, rand(0, span), rand(0.25, 0.6));
+        }
       }
 
       // pointer kicks

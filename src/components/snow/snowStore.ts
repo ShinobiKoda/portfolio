@@ -38,6 +38,12 @@ export interface Surface {
   spillR: number;
   visible: boolean;
   seeded: boolean;
+  /** Pending shake: direction (-1 | 1) the pile gets flung, 0 for none. */
+  shake: number;
+  /** Seconds to wait before snow starts resettling after a shake. */
+  regrowDelay: number;
+  /** Seconds of accelerated resettling left. */
+  regrow: number;
 }
 
 export const BIN = 3;
@@ -118,6 +124,9 @@ function register(el: HTMLElement, opts: SurfaceOptions) {
     spillR: 0,
     visible: false,
     seeded: false,
+    shake: 0,
+    regrowDelay: 0,
+    regrow: 0,
   };
   surfaces.add(s);
   byEl.set(el, s);
@@ -131,6 +140,15 @@ function unregister(el: HTMLElement) {
   surfaces.delete(s);
   byEl.delete(el);
   io?.unobserve(el);
+}
+
+/**
+ * Knock all the snow off a ledge: it flies off towards `dir` (-1 left,
+ * 1 right) and falls, then fresh snow settles on the bare ledge.
+ */
+export function shakeSurface(el: HTMLElement | null, dir: number) {
+  const s = el && byEl.get(el);
+  if (s) s.shake = dir < 0 ? -1 : 1;
 }
 
 /**

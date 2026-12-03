@@ -9,7 +9,7 @@ import {
   type PanInfo,
 } from "motion/react";
 import { Column, MetaBar, Mono } from "@/components/ui/primitives";
-import { useSnowSurface } from "@/components/snow/snowStore";
+import { shakeSurface, useSnowSurface } from "@/components/snow/snowStore";
 import { projects } from "@/services/FetchProjects";
 import type { Personal_Projects } from "@/types";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,9 @@ const host = (url: string) => {
     return "";
   }
 };
+/** Depths (px) of the layers that give each card its edge thickness. */
+const SLAB = [2, 4, 6, 8, 10, 12];
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Signed shortest distance from the active slide, wrapping around. */
@@ -90,8 +93,8 @@ function Card({
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!center || e.pointerType === "touch") return;
     const r = e.currentTarget.getBoundingClientRect();
-    ry.set(((e.clientX - r.left) / r.width - 0.5) * 16);
-    rx.set(-((e.clientY - r.top) / r.height - 0.5) * 12);
+    ry.set(((e.clientX - r.left) / r.width - 0.5) * 22);
+    rx.set(-((e.clientY - r.top) / r.height - 0.5) * 16);
   };
   const reset = () => {
     rx.set(0);
@@ -103,12 +106,11 @@ function Card({
       className="absolute left-0 right-0 top-0 mx-auto w-[min(78vw,560px)] [transform-style:preserve-3d]"
       initial={false}
       animate={{
-        x: `${offset * 58}%`,
-        z: -abs * 160,
-        rotateY: Math.max(-2, Math.min(2, offset)) * 28,
-        scale: center ? 1 : 0.86,
-        opacity: hidden ? 0 : center ? 1 : abs === 1 ? 0.55 : 0.2,
-        filter: center ? "blur(0px)" : `blur(${abs * 1.2}px)`,
+        x: `${offset * 60}%`,
+        z: -abs * 200,
+        rotateY: Math.sign(offset) * (abs === 0 ? 0 : abs === 1 ? 38 : 48),
+        scale: center ? 1 : 0.88,
+        opacity: hidden ? 0 : 1,
       }}
       transition={{ type: "spring", stiffness: 170, damping: 24, mass: 0.9 }}
       style={{ zIndex: 10 - abs, pointerEvents: hidden ? "none" : "auto" }}
@@ -118,43 +120,99 @@ function Card({
         onPointerLeave={reset}
         onClick={center ? undefined : onSelect}
         style={{ rotateX: srx, rotateY: sry }}
-        className={cn(
-          "relative overflow-hidden rounded-2xl border border-line-strong bg-ink-3 shadow-2xl shadow-black/40",
-          !center && "cursor-pointer",
-        )}
+        className={cn("relative [transform-style:preserve-3d]", !center && "cursor-pointer")}
       >
-        {p.video ? (
-          <video
-            ref={videoRef}
-            src={p.video}
-            poster={p.image}
-            muted
-            loop
-            playsInline
-            preload={center ? "auto" : hidden ? "none" : "metadata"}
-            aria-label={`${p.name} preview`}
-            className="aspect-[16/10] w-full select-none object-cover object-top"
+        {/* slab thickness: stacked layers behind the face read as a solid edge */}
+        {SLAB.map((d) => (
+          <div
+            key={d}
+            aria-hidden
+            className="absolute inset-0 rounded-2xl border border-line-strong bg-ink-2"
+            style={{ transform: `translateZ(${-d}px)`, filter: `brightness(${1 - d / 40})` }}
           />
-        ) : (
+        ))}
+        {/* drop shadow on the far side of the slab */}
+        <div
+          aria-hidden
+          className="absolute inset-0 rounded-2xl bg-black/60 blur-2xl"
+          style={{ transform: "translateZ(-30px) translateY(24px) scale(0.94)" }}
+        />
+
+        {/* face */}
+        <div className="relative overflow-hidden rounded-2xl border border-line-strong bg-ink-3">
+          {p.video ? (
+            <video
+              ref={videoRef}
+              src={p.video}
+              poster={p.image}
+              muted
+              loop
+              playsInline
+              preload={center ? "auto" : hidden ? "none" : "metadata"}
+              aria-label={`${p.name} preview`}
+              className="aspect-[16/10] w-full select-none object-cover object-top"
+            />
+          ) : (
+            <img
+              src={p.image}
+              alt={`${p.name} preview`}
+              draggable={false}
+              className="aspect-[16/10] w-full select-none object-cover object-top"
+            />
+          )}
+          {/* depth shading: side cards fall into shadow instead of blurring (blur flattens 3D) */}
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-ink"
+            initial={false}
+            animate={{ opacity: center ? 0 : abs === 1 ? 0.3 : 0.45 }}
+            transition={{ duration: 0.4 }}
+          />
+          {/* light raking across the angled side cards */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+            style={{
+              opacity: center ? 0 : 1,
+              background: `linear-gradient(${offset > 0 ? 90 : 270}deg, rgb(255 255 255 / 0.10), transparent 45%)`,
+            }}
+          />
+          {center && (
+            <motion.div className="pointer-events-none absolute inset-0" style={{ background: glare }} />
+          )}
+          {/* glossy top edge */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
+          />
+        </div>
+
+        {/* floor reflection */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-full mt-2 overflow-hidden rounded-2xl opacity-25 [mask-image:linear-gradient(to_top,black,transparent_38%)]"
+          style={{ transform: "scaleY(-1)" }}
+        >
           <img
             src={p.image}
-            alt={`${p.name} preview`}
+            alt=""
             draggable={false}
             className="aspect-[16/10] w-full select-none object-cover object-top"
           />
-        )}
-        {center && (
-          <motion.div className="pointer-events-none absolute inset-0" style={{ background: glare }} />
-        )}
+        </div>
+
         {center && p.live && p.status !== "pending" && (
           <a
             href={p.live}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open ${p.name}`}
-            className="group/open absolute inset-0 grid place-items-center"
+            className="group/open absolute inset-0 grid place-items-center [transform-style:preserve-3d]"
           >
-            <span className="flex scale-75 items-center gap-1.5 rounded-full bg-ink/85 px-4 py-2 font-mono text-xs text-fg opacity-0 backdrop-blur transition-all duration-300 group-hover/open:scale-100 group-hover/open:opacity-100">
+            <span
+              className="flex scale-75 items-center gap-1.5 rounded-full bg-ink/85 px-4 py-2 font-mono text-xs text-fg opacity-0 shadow-xl shadow-black/50 backdrop-blur transition-all duration-300 group-hover/open:scale-100 group-hover/open:opacity-100"
+              style={{ transform: "translateZ(60px)" }}
+            >
               visit site <FiArrowUpRight size={12} />
             </span>
           </a>
@@ -165,8 +223,29 @@ function Card({
 }
 
 /* ─── Snow ledge that sits on top of the centre card ───────── */
-function CenterLedge() {
-  const ref = useSnowSurface<HTMLDivElement>({ inset: 14, maxDepth: 12, seed: 0.55 });
+// One ledge for the whole carousel: when the card under it changes, the
+// pile is flung off the way the old card slides and fresh snow settles.
+function CenterLedge({ active, dir }: { active: number; dir: number }) {
+  const el = useRef<HTMLDivElement | null>(null);
+  const register = useSnowSurface<HTMLDivElement>({ inset: 14, maxDepth: 12, seed: 0.55 });
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      el.current = node;
+      return register(node);
+    },
+    [register],
+  );
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    // next (dir 1) slides the old card left, prev slides it right
+    shakeSurface(el.current, -dir);
+  }, [active, dir]);
+
   return (
     <div
       ref={ref}
@@ -271,11 +350,12 @@ const Projects = () => {
 
       {/* stage */}
       <motion.div
-        className="relative mx-auto mt-10 w-full max-w-6xl touch-pan-y select-none [perspective:1400px] md:mt-14"
+        className="relative mx-auto mt-10 mb-10 w-full max-w-6xl touch-pan-y select-none md:mt-14 md:mb-16"
         onPanEnd={onPanEnd}
       >
-        <div className="relative h-[calc(min(78vw,560px)*0.625+4px)]">
-          <CenterLedge key={active} />
+        {/* perspective must live on the cards' direct parent, or they render flat */}
+        <div className="relative h-[calc(min(78vw,560px)*0.625+4px)] [perspective:1100px] [perspective-origin:50%_35%]">
+          <CenterLedge active={active} dir={dir} />
           {LIST.map((proj, i) => (
             <Card
               key={proj.name}
