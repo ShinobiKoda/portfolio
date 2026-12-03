@@ -45,11 +45,6 @@ const MEDIA = {
 } as const;
 
 const ROLES = ["Full-Stack", "Engineer", "Designer"];
-const HEADLINE_LINES = [
-  "Building web products",
-  "that feel fast, clear,",
-  "and unmistakably crafted.",
-];
 
 const LETTER_CONTENT = {
   eyebrow: "Note from the desk",
@@ -326,7 +321,7 @@ function InkCursor({
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 z-[60] overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-60 overflow-hidden"
     >
       <motion.div
         className="absolute top-0 left-0"
