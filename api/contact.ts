@@ -77,7 +77,7 @@ function adminEmailTemplate({
 }
 
 function userThankYouTemplate({ name }: { name: string }) {
-  const site = process.env.SITE_NAME || "sir-p.tech";
+  const site = process.env.SITE_NAME || "sir-p.codes";
 
   return `
   <!DOCTYPE html>

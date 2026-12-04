@@ -2,17 +2,17 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
   <url>
-    <loc>https://sir-p.tech/</loc>
+    <loc>https://sir-p.codes/</loc>
     <priority>1.0</priority>
   </url>
 
   <url>
-    <loc>https://sir-p.tech/projects</loc>
+    <loc>https://sir-p.codes/projects</loc>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://sir-p.tech/contact</loc>
+    <loc>https://sir-p.codes/contact</loc>
     <priority>0.6</priority>
   </url>
 </urlset>

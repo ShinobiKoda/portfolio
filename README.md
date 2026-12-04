@@ -5,6 +5,6 @@
 		💻 Web Developer | 🎨 Figma · 🟦 TypeScript · 🟨 JavaScript | 🌐 Building responsive web pages
 	</p>
 	<p>
-		🔗 <a href="https://sir-p.tech" target="_blank">sir-p.tech</a> 🚀
+		🔗 <a href="https://sir-p.codes" target="_blank">sir-p.codes</a> 🚀
 	</p>
 </div>
