@@ -12,18 +12,12 @@ import { Column, MetaBar, Mono } from "@/components/ui/primitives";
 import { shakeSurface, useSnowSurface } from "@/components/snow/snowStore";
 import { projects } from "@/services/FetchProjects";
 import type { Personal_Projects } from "@/types";
+import { techStack } from "@/data/tech";
 import { cn } from "@/lib/utils";
 
 const LIST: Personal_Projects[] = projects.personal_projects;
 const N = LIST.length;
 
-const LABELS: Record<string, string> = {
-  nextjs: "next.js",
-  tailwindcss: "tailwind",
-  "framer-motion": "motion",
-  "react+vite": "react",
-};
-const label = (t: string) => LABELS[t.toLowerCase()] ?? t.toLowerCase();
 const host = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -425,16 +419,25 @@ const Projects = () => {
             >
               {p.description}
             </motion.p>
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              {p.stack.map((t, i) => (
+            <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5">
+              {techStack(p.stack).map(({ label, Icon, color }, i) => (
                 <motion.li
-                  key={t}
-                  initial={{ opacity: 0, scale: 0.6, y: 6 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ delay: 0.22 + i * 0.05, type: "spring", stiffness: 500, damping: 22 }}
-                  className="rounded-full border border-line-strong bg-ink/50 px-2.5 py-0.5 font-mono text-[11px] text-muted"
+                  key={label}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.22 + i * 0.05, type: "spring", stiffness: 500, damping: 26 }}
+                  className="flex items-center gap-2 font-mono text-[12px] text-muted"
                 >
-                  {label(t)}
+                  {Icon && (
+                    <Icon
+                      aria-hidden
+                      size={16}
+                      // brand colours read a touch light on the pale theme
+                      className="shrink-0 brightness-[0.85] dark:brightness-100"
+                      style={color ? { color } : undefined}
+                    />
+                  )}
+                  {label}
                 </motion.li>
               ))}
             </ul>
