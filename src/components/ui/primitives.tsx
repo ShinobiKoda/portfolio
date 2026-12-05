@@ -119,7 +119,7 @@ export function MetaBar({ className }: { className?: string }) {
 
 /** Invisible ledge pinned to the bottom of the viewport — the "ground". */
 export function SnowGround() {
-  const ground = useSnowSurface<HTMLDivElement>({ maxDepth: 14, seed: 0.6 });
+  const ground = useSnowSurface<HTMLDivElement>({ maxDepth: 14, seed: 0.6, anchor: "bottom" });
   return (
     <div
       ref={ground}

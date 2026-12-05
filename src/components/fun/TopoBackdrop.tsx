@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { largeViewportHeight } from "@/lib/viewport";
 
 /* ──────────────────────────────────────────────────────────────
  * Living topographic map (non-winter background).
@@ -124,9 +125,14 @@ export default function TopoBackdrop() {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = window.innerWidth;
+      // large-viewport height: stable while mobile toolbars slide
+      const nextH = largeViewportHeight();
+      if (nextW === W && nextH === H && nextDpr === dpr) return;
+      dpr = nextDpr;
+      W = nextW;
+      H = nextH;
       S = W < 700 ? 14 : 12;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
@@ -264,7 +270,7 @@ export default function TopoBackdrop() {
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
       <canvas
         ref={ref}
-        className="h-full w-full [mask-image:radial-gradient(ellipse_120%_100%_at_50%_40%,black_35%,transparent_100%)]"
+        className="absolute inset-x-0 top-0 h-lvh w-full [mask-image:radial-gradient(ellipse_120%_100%_at_50%_40%,black_35%,transparent_100%)]"
       />
       {/* soft warm glow so the map isn't flat */}
       <div className="absolute -right-[10%] -top-[15%] h-[60vh] w-[55vw] rounded-full bg-accent/[0.07] blur-3xl" />

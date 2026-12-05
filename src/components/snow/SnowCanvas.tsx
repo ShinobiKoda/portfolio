@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { largeViewportHeight } from "@/lib/viewport";
 import { addKicked, BIN, ensureBins, insetOf, seedSurface, surfaces, type Surface } from "./snowStore";
 
 /* ──────────────────────────────────────────────────────────────
@@ -37,6 +38,8 @@ const REGROW_S = 2.6; // how long fresh snow takes to resettle after a shake
 const REPOSE = 1.5; // max height diff (px) between neighbouring bins
 const NAV_H = 64;
 const MAX_BITS = 700;
+/** Height of the bottom-pinned canvas that holds the ground pile. */
+const GROUND_H = 40;
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -56,12 +59,15 @@ function makeSprite(rgb: string) {
 
 export default function SnowCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const groundRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    const groundCanvas = groundRef.current;
+    if (!canvas || !groundCanvas) return;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const gctx = groundCanvas.getContext("2d");
+    if (!ctx || !gctx) return;
 
     const darkSprite = makeSprite("255,255,255");
     // on the light gray theme, white flakes vanish — use a cool slate
@@ -91,11 +97,18 @@ export default function SnowCanvas() {
     };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = window.innerWidth;
+      // large-viewport height: stable while mobile toolbars slide
+      const nextH = largeViewportHeight();
+      if (nextW === W && nextH === H && nextDpr === dpr) return;
+      dpr = nextDpr;
+      W = nextW;
+      H = nextH;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
+      groundCanvas.width = Math.round(W * dpr);
+      groundCanvas.height = Math.round(GROUND_H * dpr);
       const target = Math.round(
         Math.min(240, Math.max(55, (W * H) / 7500)),
       );
@@ -215,6 +228,43 @@ export default function SnowCanvas() {
         emitBits(left + n * BIN + 1, base - b[n - 1], 2, rand(8, 30), 0, 1.5);
         s.spillR = 0;
       }
+    };
+
+    const drawPile = (c: CanvasRenderingContext2D, s: Surface, left: number, base: number) => {
+      const n = s.bins.length;
+      let peak = 0;
+      for (let i = 0; i < n; i++) if (s.bins[i] > peak) peak = s.bins[i];
+      if (peak < 0.35) return;
+
+      const grad = c.createLinearGradient(0, base - peak, 0, base + 1);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.55, dark ? "#eef2f8" : "#f8fafc");
+      grad.addColorStop(1, dark ? "#c9d2df" : "#d9e0ea");
+      c.fillStyle = grad;
+
+      c.beginPath();
+      c.moveTo(left - 1, base + 1);
+      c.lineTo(left - 1, base - Math.min(s.bins[0], 1.2));
+      let px = left;
+      let py = base - s.bins[0];
+      c.lineTo(px, py);
+      for (let i = 1; i < n; i++) {
+        const x = left + i * BIN + BIN / 2;
+        const y = base - s.bins[i];
+        c.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+        px = x;
+        py = y;
+      }
+      const right = left + n * BIN;
+      c.lineTo(right, base - s.bins[n - 1]);
+      c.lineTo(right + 1, base - Math.min(s.bins[n - 1], 1.2));
+      c.lineTo(right + 1, base + 1);
+      c.closePath();
+
+      c.shadowColor = dark ? "rgba(200, 215, 240, 0.25)" : "rgba(60, 70, 90, 0.28)";
+      c.shadowBlur = dark ? 6 : 4;
+      c.fill();
+      c.shadowBlur = 0;
     };
 
     /* ─── Main loop ──────────────────────────────────────────── */
@@ -434,43 +484,20 @@ export default function SnowCanvas() {
       ctx.globalAlpha = 1;
 
       // ── settled snow on ledges
+      gctx.setTransform(1, 0, 0, 1, 0, 0);
+      gctx.clearRect(0, 0, groundCanvas.width, groundCanvas.height);
       for (const L of live) {
         const { s, left, base } = L;
         relax(s, left, base);
-        const n = s.bins.length;
-        let peak = 0;
-        for (let i = 0; i < n; i++) if (s.bins[i] > peak) peak = s.bins[i];
-        if (peak < 0.35) continue;
-
-        const grad = ctx.createLinearGradient(0, base - peak, 0, base + 1);
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.55, dark ? "#eef2f8" : "#f8fafc");
-        grad.addColorStop(1, dark ? "#c9d2df" : "#d9e0ea");
-        ctx.fillStyle = grad;
-
-        ctx.beginPath();
-        ctx.moveTo(left - 1, base + 1);
-        ctx.lineTo(left - 1, base - Math.min(s.bins[0], 1.2));
-        let px = left;
-        let py = base - s.bins[0];
-        ctx.lineTo(px, py);
-        for (let i = 1; i < n; i++) {
-          const x = left + i * BIN + BIN / 2;
-          const y = base - s.bins[i];
-          ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
-          px = x;
-          py = y;
+        if (s.anchor === "bottom") {
+          // Paint in the pinned canvas's own space, baseline at its bottom,
+          // so a stale rect mid-scroll can't lift the pile off the edge.
+          const shift = base - (GROUND_H - 1);
+          gctx.setTransform(dpr, 0, 0, dpr, 0, -shift * dpr);
+          drawPile(gctx, s, left, base);
+        } else {
+          drawPile(ctx, s, left, base);
         }
-        const right = left + n * BIN;
-        ctx.lineTo(right, base - s.bins[n - 1]);
-        ctx.lineTo(right + 1, base - Math.min(s.bins[n - 1], 1.2));
-        ctx.lineTo(right + 1, base + 1);
-        ctx.closePath();
-
-        ctx.shadowColor = dark ? "rgba(200, 215, 240, 0.25)" : "rgba(60, 70, 90, 0.28)";
-        ctx.shadowBlur = dark ? 6 : 4;
-        ctx.fill();
-        ctx.shadowBlur = 0;
       }
     };
     raf = requestAnimationFrame(frame);
@@ -485,10 +512,20 @@ export default function SnowCanvas() {
   }, []);
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden
-      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
-    />
+    <>
+      {/* sized to the large viewport so toolbar slides never stretch it */}
+      <canvas
+        ref={ref}
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-lvh w-full"
+      />
+      {/* the ground pile rides the screen's bottom edge */}
+      <canvas
+        ref={groundRef}
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full"
+        style={{ height: GROUND_H }}
+      />
+    </>
   );
 }

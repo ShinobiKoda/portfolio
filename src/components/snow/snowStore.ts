@@ -19,6 +19,12 @@ export interface SurfaceOptions {
   insetRatio?: number;
   /** Depth to pre-seed so the ledge already looks wintry (fraction of maxDepth). */
   seed?: number;
+  /**
+   * "bottom": the ledge sits on the bottom edge of the screen. Its pile is
+   * painted on a canvas pinned there, so it stays put while mobile toolbars
+   * slide during scroll.
+   */
+  anchor?: "bottom";
 }
 
 export interface Surface {
@@ -29,6 +35,7 @@ export interface Surface {
   offsetRatio: number;
   insetRatio: number;
   seed: number;
+  anchor?: "bottom";
   /** Snow height per bin, in px. */
   bins: Float32Array;
   /** Per-bin variation of the depth cap so piles don't look flat. */
@@ -118,6 +125,7 @@ function register(el: HTMLElement, opts: SurfaceOptions) {
     offsetRatio: opts.offsetRatio ?? 0,
     insetRatio: opts.insetRatio ?? 0,
     seed: opts.seed ?? 0.45,
+    anchor: opts.anchor,
     bins: new Float32Array(0),
     caps: new Float32Array(0),
     spillL: 0,
@@ -158,14 +166,14 @@ export function shakeSurface(el: HTMLElement | null, dir: number) {
 export function useSnowSurface<T extends HTMLElement>(
   opts: SurfaceOptions = {},
 ) {
-  const { inset, maxDepth, offsetY, seed, offsetRatio, insetRatio } = opts;
+  const { inset, maxDepth, offsetY, seed, offsetRatio, insetRatio, anchor } = opts;
   return useCallback(
     (el: T | null) => {
       if (!el) return;
-      register(el, { inset, maxDepth, offsetY, seed, offsetRatio, insetRatio });
+      register(el, { inset, maxDepth, offsetY, seed, offsetRatio, insetRatio, anchor });
       return () => unregister(el);
     },
-    [inset, maxDepth, offsetY, seed, offsetRatio, insetRatio],
+    [inset, maxDepth, offsetY, seed, offsetRatio, insetRatio, anchor],
   );
 }
 
