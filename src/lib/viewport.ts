@@ -15,6 +15,5 @@ export function largeViewportHeight() {
   document.body.appendChild(probe);
   const lvh = probe.offsetHeight;
   probe.remove();
-  // browsers without lvh report 0 for an unknown unit
   return Math.max(lvh, window.innerHeight);
 }
