@@ -2,7 +2,8 @@ import { FaGithub, FaLinkedin, FaDiscord, FaTelegram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { IoMdMail } from "react-icons/io";
 
-export const RESUME_URL = "/Adebiyi_Praise%20_Adedotun%20Resume.pdf";
+/** Served live from Google Docs by api/resume.ts. */
+export const RESUME_URL = "/resume.pdf";
 export const EMAIL = "sirp2804@gmail.com";
 
 export const socials = [

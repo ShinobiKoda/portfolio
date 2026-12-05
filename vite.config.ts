@@ -23,6 +23,16 @@ export default defineConfig(({ mode }) => {
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
             if (!req.url) return next();
+            // Live résumé PDF from Google Docs (mirrors the vercel.json rewrite)
+            if (req.url.split("?")[0] === "/resume.pdf") {
+              import("./api/resume")
+                .then((mod) => mod.default(req, res))
+                .catch(() => {
+                  res.statusCode = 500;
+                  res.end("Résumé unavailable");
+                });
+              return;
+            }
             // Only intercept the contact endpoint during dev
             if (req.url.startsWith("/api/contact")) {
               const method = req.method || "GET";
