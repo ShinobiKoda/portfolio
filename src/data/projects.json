@@ -42,6 +42,7 @@
       "name": "Nook",
       "description": "End-to-end rental ecosystem. Features Stripe-powered payments, landlord-tenant messaging, and automated logistics.",
       "image": "/images/nook.png",
+      "video": "/project-videos/rentwithnook-landing-1080p.mp4",
       "live": "https://www.rentwithnook.com/",
       "status": "done"
     },
